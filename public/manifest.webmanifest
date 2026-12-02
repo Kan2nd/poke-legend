@@ -1,0 +1,17 @@
+{
+  "name": "Pokemon Legend",
+  "short_name": "Poké Legend",
+  "description": "A fan-made Pokémon party battle game. Personal use, not for sale.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#10284d",
+  "theme_color": "#e3350d",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

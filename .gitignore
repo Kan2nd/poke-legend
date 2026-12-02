@@ -1,0 +1,12 @@
+# built, downloaded or made on this computer
+node_modules/
+dist/
+.tmp/
+.npm-cache/
+.npmrc
+
+# your own progress and the editor's local settings are not part of the game
+save/
+.claude/
+
+*.log

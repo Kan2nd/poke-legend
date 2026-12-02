@@ -1,0 +1,20 @@
+{
+  "name": "pokemon-legend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "play": "node tools/play.mjs",
+    "dev": "vite",
+    "build": "node tools/build.mjs",
+    "assets": "node tools/fetch-assets.mjs",
+    "check": "node tools/check.mjs",
+    "test": "node tools/test-profile.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}

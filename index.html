@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#e3350d" />
+  <meta name="description" content="A fan-made Pokémon party battle game." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Pokemon Legend</title>
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/menus.css" />
+  <link rel="stylesheet" href="/src/screens.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <svg id="orders" aria-hidden="true"></svg>
+  <div id="labels"></div>
+
+  <header id="top">
+    <div id="wave"></div>
+    <div id="boss" hidden>
+      <div class="boss-name"><span></span><span class="num"></span></div>
+      <div class="bar"><i class="fill"></i></div>
+    </div>
+    <div id="hint" role="status"></div>
+  </header>
+
+  <button id="pause" class="icon-btn" type="button" aria-label="Pause (Space)" title="Pause (Space)">
+    <svg class="i-pause" viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg>
+    <svg class="i-play" viewBox="0 0 20 20"><path d="M5 3.5 17 10 5 16.5Z"/></svg>
+  </button>
+
+  <aside id="moves" aria-label="Moves of the selected Pokémon"></aside>
+  <footer id="party" aria-label="Your team"></footer>
+
+  <div id="preview" hidden></div>
+  <div id="banner" hidden></div>
+  <div id="fade"></div>
+  <div id="cleared" hidden>
+    <h2>Zone clear!</h2>
+    <p id="cleared-reward"></p>
+    <p id="cleared-ups"></p>
+    <button id="next-zone" type="button">Go to next zone</button>
+  </div>
+  <button id="leave" type="button" hidden>Leave to menu</button>
+  <aside id="training" hidden aria-label="Training"></aside>
+  <div id="screen">Loading sprites…</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
