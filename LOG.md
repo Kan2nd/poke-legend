@@ -30,6 +30,26 @@ file; installable as an app. You have not said how the newest version feels.
 - Touch on a real phone.
 - How balance and pace feel to a human, especially Medium and Hard.
 
+## 2026-12-02: put on GitHub
+
+**Asked for:** push everything to https://github.com/Kan2nd/poke-legend and say it is just a free fan game.
+
+**Done**
+- Pushed to the `main` branch (3,795 files, the repo was empty). The repository page is public.
+- README now opens with a notice: free fan game, not for sale, not affiliated with Nintendo, Game Freak,
+  Creatures or The Pokémon Company, no ownership claimed, art credited in CREDITS.md, will be removed on
+  request.
+- Left out of the repo: `node_modules`, `dist`, `.tmp`, `.npm-cache`, `.npmrc` (a path on this computer),
+  `.claude` (editor settings) and `save/` (your progress). They are in `.gitignore`.
+- Added `.gitattributes` so pictures are never changed as text.
+
+**Choices made without asking:** the exclusions above; no licence file was added, so the code is under
+default copyright (all rights reserved) until you pick one; the commits use your git identity.
+
+**Not changed:** the notice states intent; it does not give permission to use the art. The Pokémon sprites
+(PMD SpriteCollab, non-commercial licence with credit), FireRed tiles and item pictures can still be taken
+down by their owners.
+
 ## 2026-12-02: lighter on the computer, Windows install
 
 **Asked for:** make it installable on Android, iOS and Windows; do not use all the core threads, only
