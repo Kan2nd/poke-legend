@@ -6,6 +6,9 @@ export const STARTERS = ['bulbasaur', 'charmander', 'squirtle', 'pikachu'];
 // Enemies are weaker while your team is small: one, two, three or four Pokemon.
 export const TEAM_HANDICAP = [0.45, 0.65, 0.83, 1];
 
+// When the repeating attack cannot affect a foe at all, it lands with this much of its strength.
+export const STRUGGLE = 0.6;
+
 // Every cleared level gives an egg; what hatches matches the egg's rarity.
 export const EGGS = {
   common: { name: 'Common', color: '#c9d1de', odds: 0.52, xp: 60 },
@@ -15,6 +18,19 @@ export const EGGS = {
   legendary: { name: 'Legendary', color: '#ffc43d', odds: 0.009, xp: 500 },
   mythical: { name: 'Mythical', color: '#ff6b8e', odds: 0.001, xp: 800 },
 };
+// What an egg's Pokemon can be: the chance of each rarity, by the egg's own rarity.
+// A common egg is mostly common Pokemon, with a small chance of something better.
+export const EGG_CONTENTS = {
+  common: { common: 0.7, uncommon: 0.22, rare: 0.07, epic: 0.01 },
+  uncommon: { common: 0.2, uncommon: 0.6, rare: 0.17, epic: 0.03 },
+  rare: { uncommon: 0.15, rare: 0.65, epic: 0.17, legendary: 0.03 },
+  epic: { rare: 0.2, epic: 0.65, legendary: 0.13, mythical: 0.02 },
+  legendary: { epic: 0.25, legendary: 0.7, mythical: 0.05 },
+  mythical: { legendary: 0.3, mythical: 0.7 },
+};
+// The first egg of a new game always holds a healer (a non-legendary one that can hatch).
+export const FIRST_EGG = { rarity: 'uncommon', guarantee: 'healer' };
+
 export const HATCH = {
   newChance: 0.7, // chance an egg gives a Pokemon you lack, while there is one of that rarity
   levelShare: 0.85, // a newcomer starts at this share of your team's average level
@@ -37,30 +53,53 @@ export function eggOdds(level, difficulty) {
 // Where the team stands at the start of a zone: front line first, then the back line.
 export const FORMATION = [[-5, -0.5], [-5.5, 1.8], [-6.6, -2.4], [-7, 0.6]];
 
+// Each place sends its enemies in waves. When this few are left (or after maxWait seconds) there is a
+// lull of a few seconds, then the next wave walks in from the right edge: time to use the surroundings.
+export const WAVES = { whenLeft: 0, maxWait: 45, lull: 4 };
+
+// The pace of a fight. Raise these to slow it down further.
+export const PACE = {
+  actionTime: 1.8, // how long a Pokemon takes to carry out a move
+  cooldown: 1.75, // how long moves take to recharge, for both sides
+  heroShot: 0.6, // projectiles fly at this share of their speed: yours ...
+  enemyShot: 0.45, // ... and the enemy's, so they can be seen coming
+  effectFps: 11, // frames per second of the effect pictures
+  hitGap: 0.35, // seconds between the strikes of a move that hits several times
+  warnMelee: 1.8, // seconds an enemy's red shape shows before a melee skill lands
+  warn: 2.3, // ... before any other skill lands
+  warnedStretch: 1.35, // and this much longer for moves that already had a warning
+};
+
 export const RULES = {
-  potions: 2, // per Pokemon, per level
-  potionRestore: 0.45, // share of max HP
-  restBetweenZones: 0.35, // share of max HP healed
-  reviveBetweenZones: 0.25, // a fainted Pokemon comes back with this share
+  heroSpeed: 1.3, // your Pokemon walk this much faster than their unit file says, to move about easily
+  enemyBasicRest: 1.8, // enemy basic attacks recharge this much slower: simple and easy to see
+  enemyRest: { small: 2.4, big: 2.2, mini: 1.7, boss: 1.3 }, // and their skills, by role
+  melee: 1.0, // melee moves are used from this far off, so the move is not hidden behind its user
+  restBetweenZones: 0.6, // share of max HP healed
+  reviveBetweenZones: 0.5, // a fainted Pokemon comes back with this share
   critChance: 1 / 16,
   critBonus: 1.5,
-  melee: 1.0, // melee moves are used from this far off, so the move is not hidden behind its user
-  foeGap: 0.45, // foes never stand closer than this, edge to edge
+  assassinCrit: 0.1, // extra critical chance of your assassins
+  tankGuard: 0.88, // share of a hit your tanks take ...
+  tankTaunting: 0.65, // ... and while Follow Me or Rage Powder is drawing the enemy
+  foeGap: 0.65, // foes never stand closer than this, edge to edge
+  allyGap: 0.3, // and friends keep this much between them, so sprites do not cover each other
   highGround: 1.15, // ranged damage when firing down from a ledge
 };
 
 // Enemy strength and rewards for each difficulty. Clearing one opens the next.
+// maxPerWave: how many enemies a wave brings at most (the smallest ones stay behind).
 export const DIFFICULTIES = [
-  { id: 'easy', name: 'Easy', hp: 1, power: 1, coins: 1, xp: 1 },
-  { id: 'medium', name: 'Medium', hp: 1.55, power: 1.3, coins: 1.6, xp: 1.4 },
-  { id: 'hard', name: 'Hard', hp: 2.3, power: 1.7, coins: 2.4, xp: 1.9 },
+  { id: 'easy', name: 'Easy', hp: 0.75, power: 0.55, coins: 1, xp: 1, maxPerWave: 3 },
+  { id: 'medium', name: 'Medium', hp: 1.15, power: 0.9, coins: 1.6, xp: 1.4, maxPerWave: 4 },
+  { id: 'hard', name: 'Hard', hp: 1.8, power: 1.3, coins: 2.4, xp: 1.9, maxPerWave: 4 },
 ];
 
 // How much each whole step of a level's "tier" adds to enemy strength.
-export const TIER = { hp: 0.3, power: 0.13 };
+export const TIER = { hp: 0.24, power: 0.09 };
 
 // What a whole level pays on Easy at tier 1, and how much more each step of tier adds.
-export const LEVEL_PAY = { coins: 60, coinsPerTier: 12, xp: 50, xpPerTier: 12 };
+export const LEVEL_PAY = { coins: 60, coinsPerTier: 12, xp: 110, xpPerTier: 30 };
 export const ZONE_SHARE = [0.15, 0.2, 0.25, 0.4]; // of the level's pay, for zones 1 to 4
 export const AREA_END_BONUS = 4; // the last level of a big zone pays this much more the first time
 
@@ -93,7 +132,7 @@ export function suggestedLevel(levels, level, difficulty) {
 }
 
 export const GROWTH = {
-  maxLevel: 40,
+  maxLevel: 80, // room for Johto's levels after Kanto's
   xpToNext: (level) => 30 + 10 * level,
   hpPerLevel: 0.06, // share of base HP added each level
   powerPerLevel: 0.045,

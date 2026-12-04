@@ -11,12 +11,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Pokemon Legend</title>
+  <link rel="stylesheet" href="/loading.css" />
   <link rel="stylesheet" href="/src/style.css" />
   <link rel="stylesheet" href="/src/menus.css" />
   <link rel="stylesheet" href="/src/screens.css" />
+  <link rel="stylesheet" href="/src/tutorial.css" />
+  <link rel="stylesheet" href="/src/polish.css" />
 </head>
 <body>
   <canvas id="view"></canvas>
+  <canvas id="focus" aria-hidden="true"></canvas>
   <svg id="orders" aria-hidden="true"></svg>
   <div id="labels"></div>
 
@@ -34,8 +38,16 @@
     <svg class="i-play" viewBox="0 0 20 20"><path d="M5 3.5 17 10 5 16.5Z"/></svg>
   </button>
 
+  <button id="speed" class="icon-btn" type="button" aria-label="Battle speed 1x (F)" title="Battle speed (F)">1×</button>
+
+  <button id="sound" class="icon-btn" type="button" aria-label="Mute (M)" title="Mute (M)">
+    <svg class="i-sound" viewBox="0 0 20 20"><path d="M3 7h3l5-4v14l-5-4H3Z"/><path d="M13.5 6.5a5 5 0 0 1 0 7M15.5 4a8.5 8.5 0 0 1 0 12" fill="none" stroke="#2a2f3d" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <svg class="i-muted" viewBox="0 0 20 20"><path d="M3 7h3l5-4v14l-5-4H3Z"/><path d="m13 7.5 5 5m0-5-5 5" fill="none" stroke="#2a2f3d" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+
   <aside id="moves" aria-label="Moves of the selected Pokémon"></aside>
   <footer id="party" aria-label="Your team"></footer>
+  <div id="supplies" aria-label="Your potions"></div>
 
   <div id="preview" hidden></div>
   <div id="banner" hidden></div>
@@ -46,9 +58,39 @@
     <p id="cleared-ups"></p>
     <button id="next-zone" type="button">Go to next zone</button>
   </div>
-  <button id="leave" type="button" hidden>Leave to menu</button>
+  <div id="paused" hidden role="dialog" aria-label="Paused">
+    <h2>Paused</h2>
+    <button id="resume" type="button">Resume</button>
+    <button id="restart" type="button">Restart battle</button>
+    <button id="leave" type="button">Leave to menu</button>
+    <p>Space resumes · F speed · M sound</p>
+  </div>
   <aside id="training" hidden aria-label="Training"></aside>
-  <div id="screen">Loading sprites…</div>
+  <aside id="coach" hidden aria-live="polite">
+    <header><small data-out="count"></small><button type="button" data-skip>Skip tutorial</button></header>
+    <strong data-out="title"></strong>
+    <p data-out="text"></p>
+  </aside>
+  <div id="point" hidden aria-hidden="true"></div>
+  <div id="story" hidden role="dialog" aria-label="Opening scene">
+    <div class="story-box">
+      <span class="story-name">Prof. Oak</span>
+      <p class="story-text"></p>
+      <div class="story-foot"><span>Click or press Enter</span><button type="button" data-skip>Skip tutorial</button></div>
+    </div>
+  </div>
+  <div id="screen" hidden></div>
+  <div id="loading">
+    <h1>Pokémon Legend</h1>
+    <svg class="ball" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" fill="#f2f5fa"/><path d="M3 32a29 29 0 0 1 58 0Z" fill="#e5483f"/>
+      <rect x="3" y="29" width="58" height="6" fill="#1a2130"/><circle cx="32" cy="32" r="10" fill="#1a2130"/>
+      <circle cx="32" cy="32" r="5.5" fill="#f2f5fa"/><circle cx="32" cy="32" r="29" fill="none" stroke="#1a2130" stroke-width="3"/>
+    </svg>
+    <div class="track busy" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <p data-out="text" role="status">Starting…</p>
+    <p class="load-tip" data-out="tip"></p>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ export default {
   family: 'ralts', // first form; level, items and team use this id
   playable: true,
   rarity: 'rare', // of the egg it hatches from
-  evolvesTo: { unit: 'kirlia', level: 5 },
+  evolvesTo: { unit: 'kirlia', level: 20 },
   color: '#9ff0c8',
   hp: 240,
   speed: 2.9,

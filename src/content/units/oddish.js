@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#6fdc7a',
-  evolvesTo: { unit: 'gloom', level: 7 },
+  evolvesTo: { unit: 'gloom', level: 21 },
   hp: 359,
   speed: 2.6,
   power: 0.86, // attack and healing multiplier

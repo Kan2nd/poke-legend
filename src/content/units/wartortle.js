@@ -3,7 +3,7 @@ export default {
   name: 'Wartortle',
   types: ['water'],
   family: 'squirtle', // first form; level, items and team use this id
-  evolvesTo: { unit: 'blastoise', level: 10 },
+  evolvesTo: { unit: 'blastoise', level: 36 },
   color: '#59a8ff',
   hp: 460,
   speed: 2.8,

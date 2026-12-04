@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#d9d9bc',
-  evolvesTo: { unit: 'raticate', level: 7 },
+  evolvesTo: { unit: 'raticate', level: 20 },
   hp: 279,
   speed: 3.16,
   power: 0.78, // attack and healing multiplier

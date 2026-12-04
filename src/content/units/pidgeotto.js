@@ -4,7 +4,7 @@ export default {
   types: ['normal', 'flying'],
   family: 'pidgey', // first form; level, items and team use this id
   color: '#d9d9bc',
-  evolvesTo: { unit: 'pidgeot', level: 12 },
+  evolvesTo: { unit: 'pidgeot', level: 36 },
   hp: 403,
   speed: 3.15,
   power: 0.8, // attack and healing multiplier

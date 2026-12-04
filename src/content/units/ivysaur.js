@@ -3,7 +3,7 @@ export default {
   name: 'Ivysaur',
   types: ['grass', 'poison'],
   family: 'bulbasaur', // first form; level, items and team use this id
-  evolvesTo: { unit: 'venusaur', level: 10 },
+  evolvesTo: { unit: 'venusaur', level: 32 },
   color: '#6fdc7a',
   hp: 410,
   speed: 2.65,

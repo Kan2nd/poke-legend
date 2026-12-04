@@ -3,7 +3,7 @@ export default {
   name: 'Haunter',
   types: ['ghost', 'poison'],
   family: 'gastly', // first form; level, items and team use this id
-  evolvesTo: { unit: 'gengar', level: 10 },
+  evolvesTo: { unit: 'gengar', level: 40 },
   color: '#b08cff',
   hp: 280,
   speed: 3.5,

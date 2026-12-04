@@ -4,16 +4,26 @@
 // same order the Pokemon use, so they pass in front of and behind each other correctly.
 import * as THREE from 'three';
 import { THEMES, LAYOUTS } from './content/themes.js';
-import { square, stamp, cutOut } from './tiles.js';
+import { square, stamp, cutOut, trimBelow } from './tiles.js';
 import { PIXEL } from './sprites.js';
 import { BOUNDS } from './bounds.js';
 import { createTerrain } from './terrain.js';
+import { sceneLayout, practiceLayout } from './content/scenes.js';
+import { LEVELS } from './content/index.js';
+import { corridor, openingsOf, along } from './content/routes.js';
+import { decorPicture } from './pictures.js';
+import { DECOR } from './content/decor.js';
+import { drawPicture } from './pixelart.js';
+import { paintPath } from './paths.js';
+import { shoreArt } from './shore.js';
 
 export { BOUNDS };
 
 const TILE = 16 * PIXEL; // one map square in world units, the same pixel size as the sprites
+// A plain field (training, the tutorial) is crossed from left to right.
+const PLAIN_ROAD = { entry: 'W', exit: 'E', openings: openingsOf(Array.from({ length: 10 }, (_, j) => (j === 4 || j === 5 ? '================' : '................'))) };
 const COLUMNS = 50;
-const ROWS = 34;
+const ROWS = 46;
 // Upright pictures lean back by the camera's angle so they face it squarely.
 export const LEAN = -Math.atan2(0.76, 0.65);
 export const depthOrder = (z) => 1000 + Math.round(z * 100);
@@ -48,11 +58,33 @@ function pathZ(path, x) {
   return path[path.length - 1][1];
 }
 
-// Which square of a 3x3 block to use, from which neighbours are also covered.
-function nine(block, covered, c, r) {
-  const row = !covered(c, r - 1) ? 0 : !covered(c, r + 1) ? 2 : 1;
-  const column = !covered(c - 1, r) ? 0 : !covered(c + 1, r) ? 2 : 1;
-  return block[row][column];
+const TREE_SQUARES = new Set(['[[14,15],[30,31],[38,39]]', '[[648,649,650],[656,657,658],[664,665,666],[672,673,674],[675,676,677]]', '[[14,15],[198,199],[22,23]]']);
+
+// The boards of a bridge or pier: two rows of three map squares.
+const PLANKS = [[445, 446, 447], [453, 454, 455]];
+
+// The outlines of the boxes the things stand in, for laying a field out (dev mode, key B).
+const BOX_COLORS = { building: '#ff2d2d', backdrop: '#ff9d1e', tree: '#17b83c', wall: '#0b6b24', rock: '#ffe11e', solid: '#b84dff', sign: '#ffffff', prop: '#22d8ff', field: '#000000' };
+function boxLines(boxes, heightAt) {
+  const points = [];
+  const colors = [];
+  const color = new THREE.Color();
+  for (const box of [...boxes, { ...BOUNDS, x0: BOUNDS.minX, x1: BOUNDS.maxX, z0: BOUNDS.minZ, z1: BOUNDS.maxZ, kind: 'field' }]) {
+    const y = heightAt((box.x0 + box.x1) / 2, (box.z0 + box.z1) / 2) + 0.05;
+    const corners = [[box.x0, box.z0], [box.x1, box.z0], [box.x1, box.z1], [box.x0, box.z1]];
+    color.set(BOX_COLORS[box.kind] ?? '#ffffff');
+    corners.forEach((from, i) => {
+      const to = corners[(i + 1) % 4];
+      points.push(from[0], y, from[1], to[0], y, to[1]);
+      colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+    });
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, transparent: true }));
+  lines.renderOrder = 5000;
+  return lines;
 }
 
 // A quad standing on its bottom edge, leaning to face the camera.
@@ -102,9 +134,58 @@ function buildScenery(theme, layout, seed) {
   const px = (x) => x / PIXEL + (COLUMNS * 16) / 2; // world to ground-picture pixels
   const pz = (z) => z / PIXEL + (ROWS * 16) / 2;
   const inArea = (x, z, a) => x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1;
-  const onPath = (c, r) => theme.path && Math.abs(worldZ(r) - pathZ(layout.path, worldX(c))) < 1.6;
-  const inWater = (x, z) => (theme.water ?? []).some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
+  // The square of the field a ground square is, as "column,row" (see content/scenes.js).
+  const fieldKey = (c, r) => `${c - COLUMNS / 2},${r - ROWS / 2}`;
+  // A drawn map says which squares are road; outside the field each opening's road carries on.
+  const roads = Object.values(layout.openings ?? {}).map((o) => corridor(o));
+  const onPath = (c, r) => {
+    if (!layout.drawn) return Boolean(theme.path) && Math.abs(worldZ(r) - pathZ(layout.path, worldX(c))) < 1.6;
+    const column = c - COLUMNS / 2;
+    const row = r - ROWS / 2;
+    if (column < -8 || column > 7 || row < -5 || row > 4) return roads.some((road) => inArea(worldX(c), worldZ(r), road));
+    return layout.paths.has(`${column},${row}`);
+  };
+  const inSea = (x, z) => (theme.water ?? []).some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
+  const inWater = terrain.seaAt; // the sea, less the plots of whatever stands in it
   const disposable = [];
+
+  // ---- what stands where: planned first, so the grass can keep clear of it ---------
+  // Walls of trees (or rock) behind, beside and in front of the field.
+  const { wall } = theme;
+  const walls = [];
+  if (wall) {
+    const stepX = wall.rows[0].length * TILE;
+    const stepZ = wall.gap ?? TILE * 1.7;
+    const plant = (x, z) => {
+      if (inSea(x, z)) return; // no trees on a building's plot either
+      if (!layout.drawn && theme.path && Math.abs(z - pathZ(layout.path, x)) < 2.4) return; // keep the way open (a drawn field's roads are kept by terrain.border)
+      if (random() < (wall.skip ?? 0)) return;
+      const at = x + (random() - 0.5) * 0.15;
+      if (terrain.border(at, z, wall.rows)) walls.push({ x: at, z });
+    };
+    for (let row = 0; row < 11; row++) {
+      for (let x = -24; x <= 24; x += stepX) plant(x + (row % 2) * stepX / 2, -7.2 - row * stepZ);
+    }
+    for (let column = 0; column < 7; column++) {
+      for (let z = -5.5; z <= 14; z += stepZ) {
+        plant(-10.8 - column * stepX, z);
+        plant(10.8 + column * stepX, z);
+      }
+    }
+    for (let x = -9; x <= 9; x += stepX) plant(x, 10.5);
+  }
+  // Scattered objects, kept off the middle of the field; one with no room is left out.
+  const props = [];
+  // A drawn field was laid out with care: strewing things round it would only litter it.
+  for (const prop of layout.drawn ? [] : theme.props ?? []) {
+    for (let i = 0; i < prop.count; i++) {
+      const [x, z] = layout.spots[(i + prop.offset) % layout.spots.length];
+      const jx = x + (random() - 0.5) * 1.2;
+      const jz = z + (random() - 0.5) * 0.8;
+      const spot = terrain.settle(jx, jz, prop.rows, (sx, sz) => !inWater(sx, sz));
+      if (spot) props.push({ rows: prop.rows, x: spot[0], z: spot[1], flip: random() > 0.5 });
+    }
+  }
 
   // ---- the ground, painted square by square -------------------------------
   const canvas = document.createElement('canvas');
@@ -114,7 +195,10 @@ function buildScenery(theme, layout, seed) {
   const paint = (number, c, r) => ctx.drawImage(square(number, set), c * 16, r * 16);
   const pick = (list) => list[Math.floor(random() * list.length)];
   const water = [];
+  const frozen = [];
+  const blooms = []; // flowers and pebbles: [square, column, row], painted once all else stands
   const grass = new Set(); // map squares of tall grass
+  const way = new Set(); // map squares of the path, painted together afterwards
 
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLUMNS; c++) {
@@ -122,43 +206,72 @@ function buildScenery(theme, layout, seed) {
       const z = worldZ(r);
       paint(random() < 0.86 ? theme.ground[0] : pick(theme.ground), c, r);
       if (inWater(x, z) || terrain.inPool(x, z)) {
-        paint(theme.waterSquare, c, r);
+        if (theme.quay) paint(theme.waterSquare, c, r); // (the rest get their shores below)
         water.push([c, r]);
         continue;
       }
-      if (theme.tall && layout.patches.some((p) => inArea(x, z, p))) {
+      if (layout.planks?.has(fieldKey(c, r))) {
+        paint((theme.planks ?? PLANKS)[r % 2][c % 3], c, r);
+        continue;
+      }
+      if (layout.ice?.has(fieldKey(c, r))) {
+        frozen.push([c, r]); // painted with its edges below
+        continue;
+      }
+      if (theme.tall && layout.patches.some((p) => inArea(x, z, p)) && !terrain.bare(x, z)) {
         grass.add(`${c},${r}`);
         continue;
       }
       if (onPath(c, r)) {
-        paint(nine(theme.path, onPath, c, r), c, r);
+        way.add(`${c},${r}`);
         continue;
       }
-      if (theme.flowers && random() < theme.flowerRate) paint(pick(theme.flowers), c, r);
-      if (theme.pebbles && random() < 0.025) paint(pick(theme.pebbles), c, r);
+      if (layout.blooms?.has(fieldKey(c, r))) blooms.push([theme.bloom ?? 4, c, r]);
+      else if (theme.flowers && random() < theme.flowerRate) blooms.push([pick(theme.flowers), c, r]);
+      if (theme.pebbles && random() < 0.025) blooms.push([pick(theme.pebbles), c, r]);
     }
   }
-  // A bank of sand (or cooled rock) round each pond, as on the routes.
-  if (terrain.pools.length) {
-    ctx.fillStyle = theme.pools === 'lava' ? '#3a1a10' : '#d8c890';
-    for (const p of terrain.pools) {
-      const [x0, z0, x1, z1] = [px(p.x0), pz(p.z0), px(p.x1), pz(p.z1)];
-      ctx.fillRect(x0 - 1, z0 - 1, x1 - x0 + 2, 1);
-      ctx.fillRect(x0 - 1, z1, x1 - x0 + 2, 2);
-      ctx.fillRect(x0 - 1, z0, 1, z1 - z0);
-      ctx.fillRect(x1, z0, 1, z1 - z0);
+  // A cave or mountain has no path squares of its own: its road is ground worn a shade lighter or darker.
+  function paintTrail(cells) {
+    for (const key of cells) {
+      const [c, r] = key.split(',').map(Number);
+      ctx.fillStyle = theme.trail;
+      ctx.fillRect(c * 16, r * 16, 16, 16);
+      ctx.fillStyle = '#00000050';
+      if (!cells.has(`${c},${r - 1}`)) ctx.fillRect(c * 16, r * 16, 16, 1);
+      if (!cells.has(`${c},${r + 1}`)) ctx.fillRect(c * 16, r * 16 + 15, 16, 1);
+      if (!cells.has(`${c - 1},${r}`)) ctx.fillRect(c * 16, r * 16, 1, 16);
+      if (!cells.has(`${c + 1},${r}`)) ctx.fillRect(c * 16 + 15, r * 16, 1, 16);
     }
   }
-  // Recolour water as lava: take the new hue but keep the ripples, then brighten.
-  if (theme.waterTint) {
-    ctx.save();
-    for (const [mode, alpha] of [['color', 1], ['lighter', 0.3]]) {
-      ctx.globalCompositeOperation = mode;
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = theme.waterTint;
-      for (const [c, r] of water) ctx.fillRect(c * 16, r * 16, 16, 16);
+  // Where a path meets a bridge or the water it has no rim, so those squares count as path too.
+  if (way.size) {
+    const joined = new Set(way);
+    for (const [c, r] of water) if (onPath(c, r)) joined.add(`${c},${r}`);
+    if (theme.path) paintPath(ctx, joined, theme.path, set, theme.ground[0]);
+    else paintTrail(joined);
+    if (theme.quay) for (const [c, r] of water) paint(theme.waterSquare, c, r);
+  }
+  // Water and lava with FireRed's rocky shores (a quay has its stone edges instead). Water runs
+  // on under a bridge, so planks are not a shore.
+  const soaked = new Set(water.map(([c, r]) => `${c},${r}`));
+  const wet = (c, r) => c < 0 || r < 0 || c >= COLUMNS || r >= ROWS || soaked.has(`${c},${r}`) || Boolean(layout.planks?.has(fieldKey(c, r)));
+  const shores = theme.quay || !water.length ? null : shoreArt({
+    ctx, water, wet, random,
+    kind: theme.pools === 'lava' ? 'lava' : 'water',
+    under: () => square(theme.ground[0], set),
+    // clusters of rock stand in the open sea, well away from the field
+    rocky: (c, r) => theme.pools !== 'lava' && inWater(worldX(c), worldZ(r)) && (Math.abs(worldX(c)) > BOUNDS.maxX + 0.5 || Math.abs(worldZ(r)) > 6),
+  });
+
+  if (frozen.length) {
+    const iced = new Set(frozen.map(([c, r]) => `${c},${r}`));
+    shoreArt({ ctx, water: frozen, wet: (c, r) => iced.has(`${c},${r}`), random, kind: 'ice', under: () => square(theme.ground[0], set) });
+    ctx.fillStyle = '#ffffffd0';
+    for (const [c, r] of frozen) {
+      const glint = 2 + Math.floor(random() * 9);
+      for (let i = 0; i < 4; i++) ctx.fillRect(c * 16 + glint + i, r * 16 + 12 - i - Math.floor(random() * 3), 1, 1);
     }
-    ctx.restore();
   }
 
   // ---- ledges: shade in front, then the raised ground itself ---------------------
@@ -172,6 +285,7 @@ function buildScenery(theme, layout, seed) {
 
   // Soft shadows under the trees, baked into the ground.
   const shadowSpots = [];
+  const footings = []; // buildings: their shadow is drawn along their own base
 
   const groundMap = mapTexture(canvas);
   const groundMaterial = new THREE.MeshStandardMaterial({ map: groundMap, roughness: 1 });
@@ -279,8 +393,9 @@ function buildScenery(theme, layout, seed) {
       from = b;
     }
     addFace(from, t.x1, t.z1, t.h);
-    if (t.x0 > BOUNDS.minX) addFace(t.x0, t.x0 - (t.z1 - t.z0), t.z1, t.h, 'left');
-    if (t.x1 < BOUNDS.maxX) addFace(t.x1, t.x1 + (t.z1 - t.z0), t.z1, t.h, 'right');
+    // The sides stop where the wall behind the field begins, so they are never drawn across its trees.
+    if (t.x0 > BOUNDS.minX) addFace(t.x0, t.x0 - (t.z1 + 6.6), t.z1, t.h, 'left');
+    if (t.x1 < BOUNDS.maxX) addFace(t.x1, t.x1 + (t.z1 + 6.6), t.z1, t.h, 'right');
   }
 
   function canvasTextureFor(width, height, draw) {
@@ -291,66 +406,208 @@ function buildScenery(theme, layout, seed) {
     return mapTexture(c);
   }
 
+  // ---- a quay: holes in the ground where the water is, the water below, walls between --
+  let harbourFlow = null; // the water below the quay moves too
+  function buildQuay() {
+    const { depth } = theme.quay;
+    const wet = new Set(water.map(([c, r]) => `${c},${r}`));
+    const isWet = (c, r) => c < 0 || r < 0 || c >= COLUMNS || r >= ROWS || wet.has(`${c},${r}`);
+    // the white edge along the top of the quay, cut from the town's own edge squares
+    const south = square(605, set);
+    const north = square(581, set);
+    const east = square(572, set);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLUMNS; c++) {
+        if (isWet(c, r)) continue;
+        if (isWet(c, r + 1)) ctx.drawImage(south, 0, 10, 16, 6, c * 16, r * 16 + 10, 16, 6);
+        if (isWet(c, r - 1)) ctx.drawImage(north, 0, 0, 16, 6, c * 16, r * 16, 16, 6);
+        if (isWet(c + 1, r)) ctx.drawImage(east, 10, 0, 6, 16, c * 16 + 10, r * 16, 6, 16);
+        if (isWet(c - 1, r)) {
+          ctx.save();
+          ctx.translate(c * 16 + 6, r * 16);
+          ctx.scale(-1, 1);
+          ctx.drawImage(east, 10, 0, 6, 16, 0, 0, 6, 16);
+          ctx.restore();
+        }
+      }
+    }
+    // the water, one level down, shaded where a wall stands over it
+    const below = document.createElement('canvas');
+    below.width = canvas.width;
+    below.height = canvas.height;
+    const paintBelow = below.getContext('2d');
+    const surface = square(theme.waterSquare, set);
+    const rolled = Object.assign(document.createElement('canvas'), { width: 16, height: 16 });
+    const roll16 = rolled.getContext('2d');
+    const paintSea = (tick) => {
+      const sx = Math.floor(tick * 0.7) % 16;
+      const sy = Math.floor(tick * 0.25) % 16;
+      for (const dx of [sx - 16, sx]) for (const dy of [sy - 16, sy]) roll16.drawImage(surface, dx, dy);
+      for (const [c, r] of water) {
+        const x = c * 16;
+        const y = r * 16;
+        paintBelow.drawImage(rolled, x, y);
+        const own = Math.abs((c * 73 + r * 151) % 97);
+        const phase = (tick + own) % 36;
+        if (phase < 5 && !(own % 3)) {
+          paintBelow.fillStyle = '#ffffffe0';
+          const reach = phase < 3 ? phase : 4 - phase;
+          paintBelow.fillRect(x + 8 - reach, y + 9, reach * 2 + 1, 1);
+        }
+        paintBelow.fillStyle = '#10204066';
+        if (!isWet(c, r - 1)) paintBelow.fillRect(x, y, 16, 9);
+        if (!isWet(c - 1, r)) paintBelow.fillRect(x, y, 4, 16);
+        if (!isWet(c + 1, r)) paintBelow.fillRect(x + 12, y, 4, 16);
+        // water lapping at the foot of the wall
+        if (!isWet(c, r - 1)) {
+          paintBelow.fillStyle = '#e8f6ffb0';
+          for (let i = 0; i < 16; i++) if ((i + Math.floor(tick / 2) + c * 3) % 9 < 5) paintBelow.fillRect(x + i, y + 9 + [0, 0, 1, 1][Math.floor(tick / 3 + c) % 4], 1, 1);
+        }
+      }
+    };
+    paintSea(0);
+    for (const [c, r] of water) ctx.clearRect(c * 16, r * 16, 16, 16);
+    groundMaterial.alphaTest = 0.5;
+    const belowMap = mapTexture(below);
+    let shown = 0;
+    harbourFlow = (seconds) => {
+      const tick = Math.floor(seconds * 10);
+      if (tick === shown) return;
+      shown = tick;
+      paintSea(tick);
+      belowMap.needsUpdate = true;
+    };
+    const belowMaterial = new THREE.MeshStandardMaterial({ map: belowMap, roughness: 1, alphaTest: 0.5 });
+    const sea = new THREE.Mesh(ground.geometry, belowMaterial);
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -depth;
+    group.add(sea);
+    disposable.push(belowMap, belowMaterial);
+
+    // blocks of stone: a light top course, then two courses with their joints, dark at the waterline
+    const stone = canvasTextureFor(16, 10, (c2) => {
+      c2.fillStyle = '#9d99b4';
+      c2.fillRect(0, 0, 16, 10);
+      c2.fillStyle = '#f4f4fc';
+      c2.fillRect(0, 0, 16, 2);
+      c2.fillStyle = '#c6c3d8';
+      c2.fillRect(0, 2, 16, 1);
+      c2.fillStyle = '#6c6888';
+      c2.fillRect(0, 5, 16, 1);
+      c2.fillRect(4, 2, 1, 3);
+      c2.fillRect(12, 6, 1, 3);
+      c2.fillStyle = '#3c3c68';
+      c2.fillRect(0, 9, 16, 1);
+    });
+    const wallMaterial = new THREE.MeshStandardMaterial({ map: stone, roughness: 1, side: THREE.DoubleSide });
+    const face = new THREE.PlaneGeometry(TILE, depth);
+    disposable.push(stone, wallMaterial, face);
+    // the side facing the camera, and the two sides; a side facing away is never seen
+    const faces = [];
+    for (const [c, r] of water) {
+      const x = worldX(c);
+      const z = worldZ(r);
+      if (!isWet(c, r - 1)) faces.push({ x, z: z - TILE / 2, turn: 0 });
+      if (!isWet(c - 1, r)) faces.push({ x: x - TILE / 2, z, turn: Math.PI / 2 });
+      if (!isWet(c + 1, r)) faces.push({ x: x + TILE / 2, z, turn: -Math.PI / 2 });
+    }
+    const walls3d = new THREE.InstancedMesh(face, wallMaterial, faces.length);
+    const spin = new THREE.Quaternion();
+    faces.forEach((f, i) => {
+      spin.setFromAxisAngle(new THREE.Vector3(0, 1, 0), f.turn);
+      walls3d.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(f.x, -depth / 2, f.z), spin, new THREE.Vector3(1, 1, 1)));
+    });
+    group.add(walls3d);
+  }
+
   // ---- things that stand up: one instanced mesh per picture ---------------------
   const cutouts = new Map();
   const art = (rows) => {
     const key = JSON.stringify(rows);
-    if (!cutouts.has(key)) cutouts.set(key, cutOut(stamp(rows, set), [...(theme.behind ?? [theme.ground[0]]), 1], set));
+    // Boulders are drawn on sand in the games' map pictures: cut that away as well as grass.
+    const behind = [...(theme.behind ?? [theme.ground[0]]), 1, ...(set === 'general' ? [220, 217] : [])];
+    if (!cutouts.has(key)) cutouts.set(key, theme.clean ? trimBelow(stamp(rows, set)) : cutOut(stamp(rows, set), behind, set));
     return cutouts.get(key);
   };
+  // A named thing from content/decor.js: cut from the map squares, or drawn by the game.
+  const things = new Map();
+  const thing = (name) => {
+    if (!things.has(name)) things.set(name, decorPicture(name));
+    return things.get(name);
+  };
   const plantings = new Map(); // picture key -> { picture, spots }
-  function standing(rows, x, z, { flip = false } = {}) {
-    const key = JSON.stringify(rows);
-    if (!plantings.has(key)) plantings.set(key, { picture: art(rows), spots: [] });
-    plantings.get(key).spots.push({ x, z, flip, y: terrain.heightAt(x, z) });
-    shadowSpots.push({ x, z, w: art(rows).width * PIXEL * 0.42 });
+  function place(key, picture, x, z, flip = false, sunk = 0) {
+    if (!plantings.has(key)) plantings.set(key, { picture, spots: [] });
+    plantings.get(key).spots.push({ x, z, flip, y: terrain.heightAt(x, z) - sunk });
+    // The trees' squares carry their own shade; a second one underneath looks cut off.
+    // So do a sheet's tall pictures (houses, trees): a soft shadow showing under a house's side
+    // walls, behind its front step, makes it look as if it hovers.
+    if (TREE_SQUARES.has(key) || sunk) return;
+    if (picture.width > 40 && picture.height > 40) footings.push({ picture, x, z, flip });
+    else if (!theme.clean || picture.height <= 40) shadowSpots.push({ x, z, w: picture.width * PIXEL * (picture.width > 40 ? 0.52 : 0.42), flat: picture.width > 40 });
   }
+  const standing = (rows, x, z, { flip = false } = {}) => place(JSON.stringify(rows), art(rows), x, z, flip);
 
-  // Walls of trees (or rock) behind, beside and in front of the field.
-  const { wall } = theme;
-  if (wall) {
-    const stepX = wall.rows[0].length * TILE;
-    const stepZ = wall.gap ?? TILE * 1.7;
-    const plant = (x, z) => {
-      if (inWater(x, z)) return;
-      if (theme.path && Math.abs(z - pathZ(layout.path, x)) < 2.4) return; // keep the way open
-      if (random() < (wall.skip ?? 0)) return;
-      standing(wall.rows, x + (random() - 0.5) * 0.15, z);
-    };
-    for (let row = 0; row < 7; row++) {
-      for (let x = -24; x <= 24; x += stepX) plant(x + (row % 2) * stepX / 2, -7.2 - row * stepZ);
-    }
-    for (let column = 0; column < 7; column++) {
-      for (let z = -5.5; z <= 14; z += stepZ) {
-        plant(-10.8 - column * stepX, z);
-        plant(10.8 + column * stepX, z);
-      }
-    }
-    for (let x = -9; x <= 9; x += stepX) plant(x, 10.5);
-  }
-  // Scattered objects, kept off the middle of the field.
-  for (const prop of theme.props ?? []) {
-    for (let i = 0; i < prop.count; i++) {
-      const [x, z] = layout.spots[(i + prop.offset) % layout.spots.length];
-      const jx = x + (random() - 0.5) * 1.2;
-      const jz = z + (random() - 0.5) * 0.8;
-      if (inWater(jx, jz) || terrain.inPool(jx, jz, 0.3)) continue;
-      standing(prop.rows, jx, jz, { flip: random() > 0.5 });
-    }
-  }
-  if (theme.sign && layout.sign) standing(theme.sign, ...layout.sign);
+  for (const w of walls) standing(wall.rows, w.x, w.z);
+  for (const p of props) standing(p.rows, p.x, p.z, { flip: p.flip });
+  if (terrain.sign) standing(theme.sign, ...terrain.sign);
   for (const tree of terrain.trees) standing(wall.rows, tree.x, tree.z + 0.2);
+  for (const s of terrain.solids) place(s.name, thing(s.name), s.x, s.z + 0.2);
+  for (const b of terrain.behind) place(b.name, thing(b.name), b.x, b.z, false, b.afloat ? terrain.depth : 0);
+  // Things put at exactly the spot the scene says: moored boats, bollards, lamps.
+  for (const f of terrain.fixed) place(f.name, thing(f.name), f.x, f.z, false, DECOR[f.name].afloat ? terrain.depth : 0);
+
+  // A flower or pebble has its own box too: it is left out where anything standing would cover
+  // part of it, or it would sit against water, so none is ever seen cut in half.
+  const covered = (c, r) => {
+    const x = worldX(c);
+    const z = worldZ(r);
+    const half = TILE * 0.45;
+    if ([[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]].some(([i, j]) => soaked.has(`${i},${j}`))) return true;
+    if (grass.has(`${c},${r + 1}`)) return true;
+    if (terrain.ramps.some((p) => x > p.x0 - half && x < p.x1 + half && z > p.z0 - half && z < p.z1 + half)) return true;
+    if (terrain.terraces.some((t) => x > t.x0 - half && x < t.x1 + half && Math.abs(z - t.z1) < TILE)) return true;
+    return [...plantings.values()].some(({ picture, spots }) => spots.some((s) => Math.abs(s.x - x) < (picture.width * PIXEL) / 2 + half
+      && z > s.z - picture.height * PIXEL - half && z < s.z + TILE * 0.8));
+  };
+  for (const [number, c, r] of blooms) if (!covered(c, r)) paint(number, c, r);
 
   // Bake the shadows, then make the meshes.
   for (const s of shadowSpots) {
-    const g = ctx.createRadialGradient(px(s.x), pz(s.z), 1, px(s.x), pz(s.z), s.w / PIXEL);
+    // a round fade, squashed flat; wider things get a flatter one that follows their base
+    const radius = s.w / PIXEL;
+    ctx.save();
+    ctx.translate(px(s.x), pz(s.z) + 2);
+    ctx.scale(1, s.flat ? 0.24 : 0.45);
+    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, radius);
     g.addColorStop(0, '#0000005a');
+    g.addColorStop(s.flat ? 0.7 : 0.35, '#00000038');
     g.addColorStop(1, '#00000000');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(px(s.x), pz(s.z) + 2, s.w / PIXEL, (s.w / PIXEL) * 0.45, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
+  // A dark line right under each part of a building's base. A part that stops short of the
+  // lowest step (a side wall beside a porch) gets its line further back, where that part is seen.
+  for (const { picture, x, z, flip } of footings) {
+    const { width, height } = picture;
+    const { data } = picture.getContext('2d').getImageData(0, 0, width, height);
+    const foot = pz(z + (height * PIXEL * 0.08) / 0.76);
+    for (let i = 0; i < width; i++) {
+      let up = 0;
+      while (up < height && data[((height - 1 - up) * width + i) * 4 + 3] < 128) up++;
+      if (up > height / 3) continue;
+      const left = Math.round(px(x) + (flip ? width / 2 - i - 1 : i - width / 2));
+      const at = Math.round(foot - up * 1.3);
+      ctx.fillStyle = '#00000066';
+      ctx.fillRect(left, at - 3, 1, 5);
+      ctx.fillStyle = '#00000030';
+      ctx.fillRect(left, at + 2, 1, 2);
+    }
+  }
+  if (theme.quay && water.length) buildQuay();
   groundMap.needsUpdate = true;
 
   const matrix = new THREE.Matrix4();
@@ -358,18 +615,21 @@ function buildScenery(theme, layout, seed) {
   for (const { picture, spots } of plantings.values()) {
     const map = mapTexture(picture);
     const material = new THREE.MeshStandardMaterial({ map, roughness: 1, alphaTest: 0.5, side: THREE.DoubleSide });
-    const geometry = standingQuad(picture.width * PIXEL, picture.height * PIXEL, 0.08);
+    // The picture's foot rests on the ground. (Leaning it with part below ground would let the
+    // ground cut that part off, so it is moved forward by as much instead.)
+    const geometry = standingQuad(picture.width * PIXEL, picture.height * PIXEL);
+    const forward = (picture.height * PIXEL * 0.08) / 0.76;
     // Things inside the field are sorted with the Pokemon; the walls are always behind.
     const inside = spots.filter((s) => s.x >= BOUNDS.minX - 1 && s.x <= BOUNDS.maxX + 1 && s.z >= BOUNDS.minZ - 1 && s.z <= BOUNDS.maxZ + 0.5);
     const outside = spots.filter((s) => !inside.includes(s));
     if (outside.length) {
       const mesh = new THREE.InstancedMesh(geometry, material, outside.length);
-      outside.forEach((s, i) => mesh.setMatrixAt(i, matrix.compose(new THREE.Vector3(s.x, s.y, s.z), lean, new THREE.Vector3(s.flip ? -1 : 1, 1, 1))));
+      outside.forEach((s, i) => mesh.setMatrixAt(i, matrix.compose(new THREE.Vector3(s.x, s.y, s.z + forward), lean, new THREE.Vector3(s.flip ? -1 : 1, 1, 1))));
       group.add(mesh);
     }
     for (const s of inside) {
       const sorted = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map, roughness: 1, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
-      sorted.position.set(s.x, s.y, s.z);
+      sorted.position.set(s.x, s.y, s.z + forward);
       sorted.quaternion.copy(lean);
       if (s.flip) sorted.scale.x = -1;
       sorted.renderOrder = depthOrder(s.z);
@@ -383,9 +643,15 @@ function buildScenery(theme, layout, seed) {
   const pushers = Array.from({ length: 12 }, () => new THREE.Vector3());
   const grassUniforms = { uTime: { value: 0 }, uPush: { value: pushers } };
   const tufts = [];
+  const burning = []; // tufts on their way out
+  const white = new THREE.Color('#ffffff');
+  const ember = new THREE.Color('#ff8a30');
+  const char = new THREE.Color('#2a1a14');
+  const tint = new THREE.Color();
   let grassMaterial = null;
   if (theme.tall && grass.size) {
-    const whole = cutOut(square(theme.tall, set), [theme.ground[0], 1], set);
+    // a theme without a tall grass square of its own names a drawn one
+    const whole = typeof theme.tall === 'string' ? drawPicture(theme.tall, [1, 1]) : cutOut(square(theme.tall, set), [theme.ground[0], 1], set);
     const map = mapTexture(whole);
     grassMaterial = new THREE.MeshStandardMaterial({ map, roughness: 1, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
     const tall = TILE;
@@ -428,6 +694,7 @@ function buildScenery(theme, layout, seed) {
         mesh.setMatrixAt(i, matrix.compose(new THREE.Vector3(t.x, terrain.heightAt(t.x, t.z), t.z), lean, new THREE.Vector3(1, 1, 1)));
         tufts.push({ ...t, mesh, index: i });
       });
+      list.forEach((_, i) => mesh.setColorAt(i, white));
       mesh.renderOrder = 1000 + rowKey;
       mesh.frustumCulled = false;
       group.add(mesh);
@@ -435,6 +702,21 @@ function buildScenery(theme, layout, seed) {
   }
 
   group.userData.dispose = () => disposable.forEach((d) => d.dispose());
+  group.userData.boxLines = () => {
+    const lines = boxLines(terrain.boxes, terrain.heightAt);
+    disposable.push(lines.geometry, lines.material);
+    return lines;
+  };
+  // The tops of the things behind the field, which the camera must keep in view. A standing
+  // picture leans back, so its top is higher and further back than its foot.
+  group.userData.skyline = terrain.behind.flatMap((b) => {
+    const picture = thing(b.name);
+    const tall = picture.height * PIXEL;
+    const y = terrain.heightAt(b.x, b.z) + tall * 0.65;
+    const z = b.z + (tall * 0.08) / 0.76 - tall * 0.76;
+    const half = (picture.width * PIXEL) / 2;
+    return [new THREE.Vector3(Math.max(-9.4, b.x - half), y, z), new THREE.Vector3(Math.min(9.4, b.x + half), y, z)];
+  });
 
   // ---- what the battle can interact with ------------------------------------
   const columnAt = (x) => Math.floor(x / TILE + COLUMNS / 2);
@@ -442,38 +724,59 @@ function buildScenery(theme, layout, seed) {
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   group.userData.field = {
     terrain,
+    route: layout.openings ? { entry: layout.entry, exit: layout.exit, openings: layout.openings } : PLAIN_ROAD,
     isGrass: (x, z) => grass.has(`${columnAt(x)},${rowAt(z)}`),
-    // Burns the tall grass within a radius; returns how many squares went.
+    // Burns the tall grass within a radius; returns where it caught, for the flames.
     burn(x, z, radius) {
-      let burnt = 0;
+      const burnt = [];
       for (let r = rowAt(z - radius); r <= rowAt(z + radius); r++) {
         for (let c = columnAt(x - radius); c <= columnAt(x + radius); c++) {
           if (Math.hypot(worldX(c) - x, worldZ(r) - z) > radius || !grass.delete(`${c},${r}`)) continue;
           paint(theme.ground[0], c, r);
-          ctx.fillStyle = '#2a1c1070';
-          ctx.fillRect(c * 16 + 2, r * 16 + 4, 12, 9);
-          for (const t of tufts) {
-            if (t.key !== `${c},${r}`) continue;
-            t.mesh.setMatrixAt(t.index, hidden);
-            t.mesh.instanceMatrix.needsUpdate = true;
-          }
-          burnt++;
+          // a soft scorch mark, running into its neighbours
+          const mark = ctx.createRadialGradient(c * 16 + 8, r * 16 + 10, 2, c * 16 + 8, r * 16 + 10, 11);
+          mark.addColorStop(0, '#2a1c1080');
+          mark.addColorStop(1, '#2a1c1000');
+          ctx.fillStyle = mark;
+          ctx.fillRect(c * 16 - 4, r * 16 - 2, 24, 24);
+          for (const t of tufts) if (t.key === `${c},${r}`) burning.push({ tuft: t, since: null, wait: Math.random() * 0.2 });
+          burnt.push({ x: worldX(c), y: terrain.heightAt(worldX(c), worldZ(r)), z: worldZ(r) });
         }
       }
-      if (burnt) groundMap.needsUpdate = true;
+      if (burnt.length) groundMap.needsUpdate = true;
       return burnt;
     },
     // Each frame: the clock for swaying, and who is pushing the grass aside.
     stir(seconds, walkers) {
       grassUniforms.uTime.value = seconds;
+      if (shores?.roll(seconds)) groundMap.needsUpdate = true;
+      harbourFlow?.(seconds);
+      // burning tufts flare, wither down and are gone
+      for (let i = burning.length - 1; i >= 0; i--) {
+        const fire = burning[i];
+        fire.since ??= seconds + fire.wait;
+        const k = Math.max(0, Math.min(1, (seconds - fire.since) / 0.9));
+        const { mesh, index, x, z } = fire.tuft;
+        const shake = Math.sin((seconds + fire.wait) * 40) * 0.04 * (1 - k);
+        if (k >= 1) {
+          mesh.setMatrixAt(index, hidden);
+          burning.splice(i, 1);
+        } else {
+          mesh.setMatrixAt(index, matrix.compose(new THREE.Vector3(x + shake, terrain.heightAt(x, z), z), lean, new THREE.Vector3(1 - 0.35 * k, 1 - k * k, 1)));
+        }
+        if (k < 0.35) tint.copy(white).lerp(ember, k / 0.35);
+        else tint.copy(ember).lerp(char, (k - 0.35) / 0.65);
+        mesh.setColorAt(index, tint);
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor.needsUpdate = true;
+      }
       pushers.forEach((p, i) => {
         const w = walkers[i];
         if (w) p.set(w.x, w.z, w.radius * 1.6 + 0.35);
         else p.set(0, 0, 0);
       });
     },
-    breakables: (theme.breakables && layout.blocks ? layout.blocks : [])
-      .filter(([x, z]) => !terrain.inPool(x, z, 0.4) && !terrain.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 1))
+    breakables: terrain.blocks
       .map(([x, z], i) => ({ kind: theme.breakables[i % theme.breakables.length].kind, x, z, y: terrain.heightAt(x, z) })),
     picture: mapTexture,
   };
@@ -500,31 +803,77 @@ export function createArena(canvas) {
 
   let scenery = null;
   let current = '';
-  // Call after loadTiles(). variant: which of the four zone layouts; late: warmer evening light.
-  function setLook(name, variant = 0, late = false, extra = 0) {
-    const key = `${name}:${variant}:${late}:${extra}`;
+  let boxes = false; // draw every thing's box (dev mode)
+  let outline = null;
+  // The light of the field now, so it can be dimmed and brought back.
+  const lit = { sky: new THREE.Color(), power: 2.1, dim: 0 };
+  const night = new THREE.Color('#05060c');
+  function shine() {
+    const left = 1 - 0.85 * lit.dim;
+    hemisphere.intensity = lit.power * left;
+    sun.intensity = left;
+    scene.background.copy(lit.sky).lerp(night, lit.dim);
+    scene.fog.color.copy(scene.background);
+  }
+  // 0: normal light. 1: the field all but dark, while the Pokemon (which need no light) stay bright.
+  function dim(amount) {
+    if (amount === lit.dim) return;
+    lit.dim = amount;
+    shine();
+  }
+  function showBoxes(on = !boxes) {
+    boxes = on;
+    if (outline) scene.remove(outline);
+    outline = null;
+    if (boxes && scenery) scene.add(outline = scenery.userData.boxLines());
+    return boxes;
+  }
+  // How far down a road, out from its opening, a Pokemon has to be to be off the screen.
+  const point = new THREE.Vector3();
+  function beyond(opening) {
+    for (let d = 1; d < 16; d += 0.5) {
+      const { x, z } = along(opening, -d);
+      point.set(x, 0.6, z).project(camera);
+      if (Math.abs(point.x) > 1.08 || Math.abs(point.y) > 1.1) return d;
+    }
+    return 16;
+  }
+
+  // Call after loadTiles(). variant: which zone of a level; late: warmer evening light.
+  // areaId picks that big zone's own maps (content/scenes.js); without it the field is a plain one.
+  function setLook(name, variant = 0, late = false, extra = 0, areaId = null) {
+    const key = `${name}:${variant}:${late}:${extra}:${areaId}`;
     if (key === current) return;
     const theme = THEMES[name] ?? THEMES.route;
     if (scenery) { scene.remove(scenery); scenery.userData.dispose(); }
     const index = Object.keys(THEMES).indexOf(name);
-    scenery = buildScenery(theme, LAYOUTS[variant % LAYOUTS.length], 101 + index * 31 + variant * 7 + extra * 131);
+    // (no big zone: the tutorial and training, on the first zone that has this look)
+    const layout = sceneLayout(areaId, variant, extra)
+      ?? practiceLayout(LEVELS.find((level) => level.look === name)?.areaId)
+      ?? LAYOUTS[variant % LAYOUTS.length];
+    scenery = buildScenery(theme, layout, 101 + index * 31 + variant * 7 + extra * 131);
+    scenery.userData.field.beyond = beyond;
     scene.add(scenery);
+    skyline = scenery.userData.skyline;
+    resize();
     const light = { sky: theme.sky, tint: theme.light, power: theme.power ?? 2.1 };
     if (late && !theme.indoor) Object.assign(light, { sky: '#ffb487', tint: '#ffd2a8' });
-    scene.background.set(light.sky);
-    scene.fog.color.set(light.sky);
     hemisphere.color.set(light.tint);
     hemisphere.groundColor.set(light.tint);
-    hemisphere.intensity = light.power;
     sun.color.set(light.tint);
+    lit.sky.set(light.sky);
+    lit.power = light.power;
+    shine();
+    showBoxes(boxes);
     current = key;
   }
 
   // The part of the field that must never hide behind the HUD.
   const corners = [];
   for (const x of [-9.4, 9.4]) {
-    for (const z of [-5.6, 5.6]) corners.push(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, 1.8, z));
+    for (const z of [-5.6, 5.6]) corners.push(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, 2.4, z));
   }
+  let skyline = []; // the tops of what stands behind this field
   let insets = { top: 0, bottom: 0, right: 0 };
 
   function frame(distance, w, h) {
@@ -532,7 +881,7 @@ export function createArena(canvas) {
     camera.lookAt(target);
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
-    const points = corners.map((c) => c.clone().project(camera));
+    const points = [...corners, ...skyline].map((c) => c.clone().project(camera));
     const xs = points.map((p) => (p.x + 1) / 2 * w);
     const ys = points.map((p) => (1 - p.y) / 2 * h);
     return {
@@ -573,5 +922,5 @@ export function createArena(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, resize, setInsets, setLook, field: () => scenery?.userData.field };
+  return { renderer, scene, camera, resize, setInsets, setLook, dim, showBoxes, field: () => scenery?.userData.field };
 }

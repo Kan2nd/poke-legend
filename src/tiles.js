@@ -1,8 +1,7 @@
-// Rebuilds FireRed map squares from the tile image, the square definitions and the palettes.
-import { TILESETS } from './content/tilesets.js';
+// Rebuilds FireRed and Emerald map squares from the tile image, the square definitions and the palettes.
+import { TILESETS, SHEETS, familyOf } from './content/tilesets.js';
 
 const SIZE = 16;
-const SPLIT = 640; // tiles and squares from here on belong to the area's own set
 const sets = {};
 
 function loadImage(url) {
@@ -40,36 +39,70 @@ async function loadSet(name) {
 }
 
 export async function loadTiles() {
-  await Promise.all(Object.keys(TILESETS).map(async (name) => { sets[name] = await loadSet(name); }));
+  await Promise.all([
+    ...Object.keys(TILESETS).map(async (name) => { sets[name] = await loadSet(name); }),
+    ...Object.entries(SHEETS).map(async ([name, { file }]) => { sheets[name] = await loadImage(file); }),
+  ]);
 }
 
+const sheets = {}; // pictures of ready-made squares (SHEETS)
 const cache = new Map();
 
-// One map square as a 16x16 canvas. `set` is only needed for numbers from 640 up.
-export function square(number, set = 'general') {
-  const key = number < SPLIT ? `general:${number}` : `${set}:${number}`;
+function sheetCell(number, set) {
+  const key = `${set}:${number}`;
+  if (!cache.has(key)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = SIZE;
+    const { columns } = SHEETS[set];
+    canvas.getContext('2d').drawImage(sheets[set], (number % columns) * SIZE, Math.floor(number / columns) * SIZE, SIZE, SIZE, 0, 0, SIZE, SIZE);
+    cache.set(key, canvas);
+  }
+  return cache.get(key);
+}
+
+// One map square as a 16x16 canvas. `set` is only needed for numbers of an area's own set (see familyOf).
+// upperOnly: leave out the ground the square lies on and keep what stands above it.
+// A standing picture rests on its bottom edge, so empty rows under the drawing would leave the
+// thing hovering over the ground. This takes them off.
+export function trimBelow(canvas) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+  let bottom = height;
+  while (bottom > 1 && !data.subarray((bottom - 1) * width * 4, bottom * width * 4).some((value, i) => i % 4 === 3 && value > 127)) bottom--;
+  if (bottom === height) return canvas;
+  const trimmed = document.createElement('canvas');
+  trimmed.width = width;
+  trimmed.height = bottom;
+  trimmed.getContext('2d').drawImage(canvas, 0, 0);
+  return trimmed;
+}
+
+export function square(number, set = 'general', upperOnly = false) {
+  if (SHEETS[set]) return sheetCell(number, set);
+  const { primary, split, primaryPalettes } = familyOf(set);
+  const key = `${number < split ? primary : set}:${number}${upperOnly ? ':upper' : ''}`;
   if (cache.has(key)) return cache.get(key);
-  const general = sets.general;
-  const own = number < SPLIT ? general : sets[set];
-  const offset = (number < SPLIT ? number : number - SPLIT) * 16;
+  const general = sets[primary];
+  const own = number < split ? general : sets[set];
+  const offset = (number < split ? number : number - split) * 16;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
   const pixels = ctx.createImageData(SIZE, SIZE);
 
-  for (let part = 0; part < 8; part++) {
+  for (let part = upperOnly ? 4 : 0; part < 8; part++) {
     const entry = own.squares.getUint16(offset + part * 2, true);
     let tile = entry & 0x3ff;
     const flipX = entry & 0x400;
     const flipY = entry & 0x800;
     const palette = entry >> 12;
-    const source = tile < SPLIT ? general : sets[set] ?? general;
-    if (tile >= SPLIT) tile -= SPLIT;
+    const source = tile < split ? general : sets[set] ?? general;
+    if (tile >= split) tile -= split;
     const columns = source.width / 8;
     const tx = (tile % columns) * 8;
     const ty = Math.floor(tile / columns) * 8;
     if (ty + 8 > source.height) continue;
-    const colors = (palette < 7 ? general : own).palettes[palette];
+    const colors = (palette < primaryPalettes ? general : own).palettes[palette];
     const top = part >= 4; // the upper layer is see-through where the colour is 0
     const left = (part % 2) * 8;
     const upper = (Math.floor(part / 2) % 2) * 8;
@@ -91,13 +124,13 @@ export function square(number, set = 'general') {
   return canvas;
 }
 
-// Several squares joined into one picture, such as a tree.
-export function stamp(rows, set) {
+// Several squares joined into one picture, such as a tree. over: the rows drawn without ground.
+export function stamp(rows, set, over = []) {
   const canvas = document.createElement('canvas');
   canvas.width = rows[0].length * SIZE;
   canvas.height = rows.length * SIZE;
   const ctx = canvas.getContext('2d');
-  rows.forEach((row, y) => row.forEach((number, x) => ctx.drawImage(square(number, set), x * SIZE, y * SIZE)));
+  rows.forEach((row, y) => row.forEach((number, x) => { if (number >= 0) ctx.drawImage(square(number, set, over.includes(y)), x * SIZE, y * SIZE); })); // -1: nothing there
   return canvas;
 }
 
@@ -106,6 +139,7 @@ export function stamp(rows, set) {
 export function cutOut(canvas, ground, set) {
   const colors = new Set();
   for (const number of ground) {
+    if (typeof number === 'string') { colors.add(parseInt(number.slice(1), 16)); continue; } // one colour, '#rrggbb'
     const { data } = square(number, set).getContext('2d').getImageData(0, 0, SIZE, SIZE);
     for (let i = 0; i < data.length; i += 4) colors.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
   }
@@ -122,7 +156,7 @@ export function cutOut(canvas, ground, set) {
     if (x < 0 || y < 0 || x >= width || y >= height || seen[y * width + x]) return;
     seen[y * width + x] = 1;
     const i = (y * width + x) * 4;
-    if (!colors.has((image.data[i] << 16) | (image.data[i + 1] << 8) | image.data[i + 2])) return;
+    if (image.data[i + 3] && !colors.has((image.data[i] << 16) | (image.data[i + 1] << 8) | image.data[i + 2])) return;
     image.data[i + 3] = 0;
     queue.push([x, y]);
   };

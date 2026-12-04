@@ -10,12 +10,19 @@ import { createProfile } from './profile.js';
 import { loadTiles } from './tiles.js';
 import { loadObjects } from './objects.js';
 import { connectLauncher } from './launcher.js';
-import { setMoveArt } from './icons.js';
 import { createTraining } from './training.js';
-import { UNITS, LEVELS, MOVES, ENEMIES, enemyEntry, validate } from './content/index.js';
+import { createSound } from './sound.js';
+import { createLoading } from './loading.js';
+import { createPolish } from './polish.js';
+import { createFocus } from './focus.js';
+import { createSupplies } from './supplies.js';
+import { createTutorial, PRACTICE } from './tutorial.js';
+import { UNITS, LEVELS, enemyDef, enemyEntry, validate } from './content/index.js';
+import { DWELLERS } from './content/habitats.js';
 
 const el = (id) => document.getElementById(id);
 const canvas = el('view');
+const loadingScreen = createLoading();
 
 // Saving still works as far as the browser allows; without storage the game just forgets.
 function safeStorage() {
@@ -31,18 +38,22 @@ async function start() {
   const problems = validate(UNITS, LEVELS);
   if (problems.length) throw new Error(problems.join('. '));
   const arena = createArena(canvas);
-  await Promise.all([loadTiles(), loadObjects()]);
+  await loadingScreen.track('Loading the maps…', [loadTiles(), loadObjects()]);
   arena.setLook('route');
-  const [library, effects] = await Promise.all([loadPokemon(), createEffects(arena.scene)]);
-  setMoveArt(Object.fromEntries(Object.entries(MOVES).map(([id, move]) => [id, effects.icon(move.icon, move.iconAt)])));
+  const [library, effects] = await loadingScreen.track('Loading Pokémon and moves…', [loadPokemon(), createEffects(arena.scene)]);
   const ui = createUI(arena.camera);
-  const orders = createOrders(el('orders'), ui.toScreen);
+  const orders = createOrders(el('orders'), ui.toScreen, (x, z) => arena.field()?.terrain.heightAt(x, z) ?? 0);
   const profile = createProfile({ units: UNITS, levels: LEVELS, storage: launcher?.storage ?? safeStorage() });
   let run = null; // what the current level has paid out so far
   let paused = false;
   let drag = null; // the order being pulled out with the mouse or a finger
   let pointer = null; // last mouse position over the room, for the matchup card
   const mouse = { x: 0, y: 0 };
+  let supplies = null; // the potion tray, made once the game exists
+  let tutorial = null; // the coach of the first battle, likewise
+  const sound = createSound(safeStorage());
+  const polish = createPolish({ sound });
+  const focus = createFocus({ canvas: el('focus'), dim: arena.dim, toScreen: ui.toScreen, chest: (u) => game.chest(u) });
 
   const game = createGame({
     scene: arena.scene,
@@ -51,8 +62,16 @@ async function start() {
     events: {
       popup: ui.popup,
       banner: ui.banner,
+      tip: ui.tip,
       removed: ui.removeBar,
+      sound: sound.play,
+      focus: (user, target) => { if (focus.fire(user, target)) sound.play('focus'); },
+      spotlight: () => ({ shade: focus.shade, lit: focus.spotlight }),
       field: () => arena.field(),
+      // Potions come from your bag; on the training ground there are always enough.
+      takeSupply: (kind) => game.training || game.lesson || profile.useSupply(kind),
+      landed: (caught) => tutorial.landed(caught),
+      supply: (kind, n) => { if (!game.training) { profile.addSupply(kind, n); supplies?.refresh(); } },
       loot: (coins) => {
         if (!run) return;
         profile.earn(coins);
@@ -75,7 +94,7 @@ async function start() {
         ui.showCleared(null);
         const zone = game.level.zones[index];
         const boss = zone.enemies.some((e) => e.boss);
-        arena.setLook(game.level.look, game.level.step + index, boss, game.level.step);
+        arena.setLook(game.level.look, index, boss, game.level.step, game.level.areaId);
         const fade = el('fade');
         fade.classList.remove('play');
         void fade.offsetWidth; // restart the animation
@@ -83,6 +102,13 @@ async function start() {
       },
       cleared: (index, last) => {
         drag = null;
+        sound.play('win');
+        if (game.lesson) return; // the practice battle pays nothing
+        if (game.level.den) { // a Candy Den pays candy, nothing else
+          run.zones++;
+          run.candies = profile.rewardDen(game.level).candies;
+          return;
+        }
         const reward = profile.rewardZone(game.level, index, run.team, run.difficulty);
         run.zones++;
         run.coins += reward.coins;
@@ -92,10 +118,15 @@ async function start() {
         run.egg ??= reward.egg;
         run.drop ??= reward.drop;
         reward.levelUps.forEach((up) => run.levelUps.set(up.family, up));
-        if (!last) ui.showCleared(reward);
+        if (!last) {
+          ui.showCleared(reward);
+          el('next-zone').textContent = `Go to next zone ${{ W: '←', E: '→', N: '↑', S: '↓' }[arena.field().route.exit]}`;
+        }
       },
       over: (won) => {
         drag = null;
+        if (game.lesson) return; // the coach takes it from here
+        if (!won) sound.play('lose');
         const summary = { ...run, level: game.level, won, levelUps: [...run.levelUps.values()] };
         setTimeout(() => { leave(); menu.showResult(summary); }, won ? 1400 : 1000);
       },
@@ -104,48 +135,82 @@ async function start() {
 
   let loading = false;
 
-  async function startLevel(level, difficulty = 'easy') {
-    if (loading) return;
+  // The pictures a battle needs, behind the loading screen.
+  async function fetchPokemon(title, dexNumbers) {
     loading = true;
-    const team = profile.data.team.map((family) => profile.battleStats(family));
-    const enemies = level.zones.flatMap((zone) => zone.enemies.map((e) => ENEMIES[enemyEntry(e).unit].dex));
-    ui.banner('Loading…');
+    loadingScreen.show(title);
     try {
-      await library.ensure([...team.map((stats) => stats.dex), ...enemies]);
+      await loadingScreen.track(title, [...new Set(dexNumbers)].map((dex) => library.ensure([dex])));
+      await loadingScreen.hide();
+    } catch (error) {
+      loadingScreen.fail(`Could not load: ${error.message}. Click to go back.`);
+      el('loading').addEventListener('click', () => { loadingScreen.hide(0); menu.show('home'); }, { once: true });
+      throw error;
     } finally {
       loading = false;
     }
+  }
+
+  async function startLevel(level, difficulty = 'easy') {
+    if (loading) return;
+    const team = profile.data.team.map((family) => profile.battleStats(family));
+    const enemies = level.zones.flatMap((zone) => zone.enemies.map((e) => enemyDef(enemyEntry(e).unit).dex))
+      .concat((DWELLERS[level.areaId] ?? []).map((id) => enemyDef(id).dex)); // those who may be in its pools
+    await fetchPokemon(`Off to ${level.name}…`, [...team.map((stats) => stats.dex), ...enemies]);
     run = { difficulty, egg: null, drop: null, team: [...profile.data.team], zones: 0, coins: 0, loot: 0, bonus: 0, xp: 0, firstClear: false, levelUps: new Map() };
     ui.clear();
     setPaused(false);
     document.body.classList.add('in-battle');
     game.start(level, team, difficulty);
+    supplies.refresh();
     layout();
   }
+
+  // The opening scene and practice battle with your first Pokemon, then on to `after`.
+  async function startTutorial(after) {
+    if (loading) return;
+    const team = [profile.battleStats(profile.data.team[0])];
+    await fetchPokemon('Getting ready…', [...team.map((stats) => stats.dex), ...PRACTICE.zones[0].enemies.map((e) => enemyDef(e.unit).dex)]);
+    run = null;
+    ui.clear();
+    setPaused(false);
+    document.body.classList.add('in-battle', 'in-lesson');
+    const lesson = tutorial.prepare(() => {
+      profile.finishTutorial();
+      leave();
+      after();
+    });
+    game.start(PRACTICE, team, 'easy', { lesson });
+    supplies.refresh();
+    layout();
+    tutorial.begin();
+  }
+
+  // The first level you ever play is preceded by the tutorial.
+  const play = (level, difficulty) => (profile.data.tutorialDone
+    ? startLevel(level, difficulty)
+    : startTutorial(() => startLevel(level, difficulty)));
 
   // The training ground: team is a list of battle stats; nothing is saved.
   async function startTraining(team, look) {
     if (loading) return;
-    loading = true;
-    ui.banner('Loading…');
-    try {
-      await library.ensure(team.map((stats) => stats.dex));
-    } finally {
-      loading = false;
-    }
+    await fetchPokemon('To the training ground…', team.map((stats) => stats.dex));
     run = null;
     ui.clear();
     setPaused(false);
     document.body.classList.add('in-battle', 'in-training');
     game.startTraining(team, { look, dummyTypes: [training.types(), training.types(), training.types()] });
+    supplies.refresh();
     training.show();
     layout();
   }
 
   function leave() {
+    tutorial.stop();
     training.hide();
-    document.body.classList.remove('in-training');
+    document.body.classList.remove('in-training', 'in-lesson');
     game.quit();
+    focus.reset();
     orders.clear();
     effects.clear();
     ui.clear();
@@ -154,8 +219,10 @@ async function start() {
     arena.setLook('route');
   }
 
-  const menu = createMenu({ profile, onQuit: launcher?.quit, onStart: startLevel, onTrain: startTraining, onShow: () => { drag = null; }, onArea: (look) => arena.setLook(look) });
+  const menu = createMenu({ profile, polish, onQuit: launcher?.quit, onStart: play, onTrain: startTraining, onTutorial: () => startTutorial(() => menu.show('help')), onShow: () => { drag = null; }, onArea: (look, areaId) => arena.setLook(look, 0, false, 0, areaId) });
+  tutorial = createTutorial({ game, ui, field: () => arena.field() });
   const training = createTraining({ game, onLeave: () => { leave(); menu.show('training'); } });
+  supplies = createSupplies({ game, profile, ui, fieldHeroAt: (event, includeDead) => unitAt(event, game.heroes, 14, includeDead) });
 
   el('next-zone').addEventListener('click', () => {
     ui.showCleared(null);
@@ -164,6 +231,13 @@ async function start() {
   el('leave').addEventListener('click', () => {
     leave();
     menu.show('home');
+  });
+  el('resume').addEventListener('click', () => setPaused(false));
+  el('restart').addEventListener('click', () => {
+    const { level } = game;
+    const { difficulty } = run;
+    leave();
+    startLevel(level, difficulty);
   });
 
   // ---- layout: keep the room clear of the HUD ----------------------------
@@ -190,20 +264,35 @@ async function start() {
   function groundAt(event) {
     const pointer = new THREE.Vector2((event.clientX / window.innerWidth) * 2 - 1, 1 - (event.clientY / window.innerHeight) * 2);
     raycaster.setFromCamera(pointer, arena.camera);
-    return raycaster.ray.intersectPlane(ground, new THREE.Vector3());
+    const at = (height) => {
+      ground.constant = -height;
+      return raycaster.ray.intersectPlane(ground, new THREE.Vector3());
+    };
+    // The floor you see under the pointer: try from the highest ground down, as a ledge hides what is behind it.
+    const map = arena.field()?.terrain;
+    for (let height = 2; map && height > 0.02; height -= 0.05) {
+      const spot = at(height);
+      if (spot && map.heightAt(spot.x, spot.z) >= height - 0.03) return spot;
+    }
+    return at(0);
   }
 
   // The Pokemon under the pointer, front-most first. `slack` widens the catch area.
-  function unitAt(event, units, slack = 0) {
+  function unitAt(event, units, slack = 0, dead = false) {
     return units
-      .filter((u) => !u.dead)
+      .filter((u) => (dead || !u.dead) && !(u.emerge && u.emerge.t < 0))
       .sort((a, b) => b.z - a.z)
       .find((u) => {
-        const feet = ui.toScreen(new THREE.Vector3(u.x, 0, u.z));
-        const top = ui.toScreen(new THREE.Vector3(u.x, u.height, u.z));
+        // The body is drawn above the ground it stands on (ledges), and higher still if it flies;
+        // a flier's shadow counts as well.
+        const floor = u.groundY ?? 0;
+        const body = floor + (u.dead ? 0 : u.lift ?? 0);
+        const feet = ui.toScreen(new THREE.Vector3(u.x, body, u.z));
+        const top = ui.toScreen(new THREE.Vector3(u.x, body + u.height, u.z));
+        const under = ui.toScreen(new THREE.Vector3(u.x, floor, u.z));
         const half = Math.max(20, (feet.y - top.y) * 0.55) + slack;
         return Math.abs(event.clientX - feet.x) < half
-          && event.clientY > top.y - 8 - slack && event.clientY < feet.y + 12 + slack;
+          && event.clientY > top.y - 8 - slack && event.clientY < under.y + 12 + slack;
       });
   }
 
@@ -233,10 +322,14 @@ async function start() {
     const enemy = targetAt(event, 6);
     // With a move waiting for a target, a click on an enemy wins over a hero in front of it.
     if (hero && !(game.selected.armed && enemy)) { beginDrag(event, hero); return; }
-    if (enemy) game.attack(game.selected, enemy);
-    else {
+    if (enemy) {
+      game.attack(game.selected, enemy);
+      polish.ping(event.clientX, event.clientY, 'foe');
+    } else {
       const spot = groundAt(event);
-      if (spot) game.moveTo(game.selected, spot.x, spot.z);
+      if (!spot) return;
+      game.moveTo(game.selected, spot.x, spot.z);
+      polish.ping(event.clientX, event.clientY);
     }
   });
 
@@ -270,12 +363,15 @@ async function start() {
     if (friend && !friend.dead) game.assist(hero, friend);
     else if (enemy && !enemy.dead) game.attack(hero, enemy);
     else if (spot) game.moveTo(hero, spot.x, spot.z);
+    else return;
+    polish.ping(event.clientX, event.clientY, enemy ? 'foe' : 'go');
   }
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', () => endDrag(null));
 
   function cancel() {
     drag = null;
+    supplies?.cancel();
     game.disarm();
     document.body.style.cursor = canvas.style.cursor = 'default';
   }
@@ -285,19 +381,46 @@ async function start() {
     paused = value;
     drag = null;
     el('pause').classList.toggle('paused', paused);
-    el('leave').hidden = !paused;
+    el('paused').hidden = !paused;
+    if (paused) el('resume').focus({ preventScroll: true });
     const label = paused ? 'Resume (Space)' : 'Pause (Space)';
     el('pause').title = label;
     el('pause').setAttribute('aria-label', label);
   }
   el('pause').addEventListener('click', () => setPaused(!paused));
 
+  // Twice as fast, for going back over levels and dens. Kept apart from the save, like sound.
+  const SPEED_KEY = 'pokemon-legend:speed';
+  let speed = safeStorage().getItem(SPEED_KEY) === '2' ? 2 : 1;
+  function setSpeed(value) {
+    speed = value;
+    safeStorage().setItem(SPEED_KEY, String(speed));
+    el('speed').textContent = `${speed}×`;
+    el('speed').classList.toggle('fast', speed > 1);
+    el('speed').setAttribute('aria-label', `Battle speed ${speed}x (F)`);
+  }
+  setSpeed(speed);
+  el('speed').addEventListener('click', () => setSpeed(3 - speed));
+
+  function toggleSound(value = !sound.muted) {
+    sound.setMuted(value);
+    el('sound').classList.toggle('muted', sound.muted);
+    const label = sound.muted ? 'Turn sound on (M)' : 'Mute (M)';
+    el('sound').title = label;
+    el('sound').setAttribute('aria-label', label);
+  }
+  toggleSound(sound.muted);
+  el('sound').addEventListener('click', () => toggleSound());
+
   window.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
     if (key === 'escape') menu.back();
-    if (event.repeat || game.state !== 'playing') return;
+    if (key === 'b' && profile.data.dev && !event.repeat) arena.showBoxes(); // layout boxes
+    if (key === 'm' && !event.repeat) toggleSound();
+    if (event.repeat || game.state !== 'playing' || tutorial.talking) return;
     if (key === ' ') { event.preventDefault(); setPaused(!paused); return; }
     if (paused) return;
+    if (key === 'f' && !game.lesson) setSpeed(3 - speed);
     if (key === 'escape') cancel();
     if ('1234'.includes(key)) game.select(game.heroes[Number(key) - 1]);
     const skill = ['q', 'w', 'e'].indexOf(key);
@@ -305,17 +428,31 @@ async function start() {
   });
 
   menu.show('home');
+  loadingScreen.hide();
 
   // ---- loop ----------------------------------------------------------------
+  let armed = null; // the skill waiting for its target, to sound once
+  let picked = null;
   function tick(dt) {
     if (!paused) {
-      game.update(dt);
-      effects.update(dt);
+      const choosing = game.state === 'playing' && !game.lesson?.hold && Boolean(game.selected?.armed);
+      // double speed takes two ordinary steps, so nothing jumps further than usual
+      for (let i = game.lesson || game.state !== 'playing' ? 1 : speed; i > 0; i--) {
+        const pace = focus.update(dt, choosing);
+        game.update(dt * pace);
+        effects.update(dt * pace);
+      }
+      const waiting = choosing ? game.selected.armed : null;
+      if (waiting && waiting !== armed) sound.play('arm');
+      armed = waiting;
+      if (game.state === 'playing' && game.selected !== picked) { if (picked) sound.play('select'); picked = game.selected; }
     }
     if (drag?.enemy?.dead) drag.enemy = null;
     ui.update(game);
+    if (!paused) tutorial.update(dt);
     training.update();
-    orders.update(game, drag);
+    // A ring marks the enemy a click would pick.
+    orders.update(game, drag, !drag && pointer && playing() ? targetAt(pointer, 6) : null);
     // The matchup card follows the pointer while it is over an enemy.
     const hero = drag?.hero ?? game.selected;
     const friend = drag?.moved ? drag.friend : null;
@@ -369,5 +506,5 @@ window.addEventListener('load', offlineCopy);
 
 start().catch((error) => {
   console.error(error);
-  el('screen').textContent = `Could not start: ${error.message}. If sprites are missing, run "npm run assets".`;
+  loadingScreen.fail(`Could not start: ${error.message}. If sprites are missing, run "npm run assets".`);
 });

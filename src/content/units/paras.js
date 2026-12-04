@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'uncommon', // of the egg it hatches from
   color: '#c7e05a',
-  evolvesTo: { unit: 'parasect', level: 8 },
+  evolvesTo: { unit: 'parasect', level: 24 },
   hp: 322,
   speed: 2.53,
   power: 0.84, // attack and healing multiplier

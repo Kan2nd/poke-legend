@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#c7e05a',
-  evolvesTo: { unit: 'metapod', level: 3 },
+  evolvesTo: { unit: 'metapod', level: 7 },
   hp: 314,
   speed: 2.8,
   power: 0.68, // attack and healing multiplier

@@ -20,7 +20,11 @@ export function buildCampaign(areaFiles) {
       last: step === area.levels.length - 1,
       tier: level.tier ?? area.order + step / area.levels.length,
       name: level.name,
-      zones: level.zones.map((enemies, i) => ({ name: `Zone ${i + 1}`, enemies })),
+      // A place is a list of waves, each a list of enemies. A plain list is one wave.
+      zones: level.zones.map((zone, i) => {
+        const waves = zone.waves ?? [zone.enemies ?? zone];
+        return { name: `Zone ${i + 1}`, waves, enemies: waves.flat() };
+      }),
     }));
     levels.push(...area.levels);
   }

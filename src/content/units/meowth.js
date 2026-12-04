@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#d9d9bc',
-  evolvesTo: { unit: 'persian', level: 10 },
+  evolvesTo: { unit: 'persian', level: 28 },
   hp: 313,
   speed: 3.4,
   power: 0.74, // attack and healing multiplier

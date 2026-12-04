@@ -3,7 +3,7 @@ export default {
   name: 'Charmeleon',
   types: ['fire'],
   family: 'charmander', // first form; level, items and team use this id
-  evolvesTo: { unit: 'charizard', level: 10 },
+  evolvesTo: { unit: 'charizard', level: 36 },
   color: '#ff8a3d',
   hp: 350,
   speed: 3.3,

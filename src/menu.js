@@ -1,29 +1,53 @@
 // Main menu and its screens: adventure, team, item boxes, bag and the result of a run.
 import {
   UNITS, MOVES, LEVELS, AREAS, ITEMS, RARITIES, MAX_STARS, BOXES, GROWTH, FORMATION, DIFFICULTIES, THEMES, describeItem, isRanged,
-  STARTERS, EGGS, HATCH, TMS, POKEMON_SHOP, TYPE_COLORS, canUseTM, ABILITIES, abilityOf, mobilityOf,
+  STARTERS, EGGS, EGG_CONTENTS, HATCH, TMS, POKEMON_SHOP, SUPPLIES, TYPE_COLORS, canUseTM, ABILITIES, abilityOf, mobilityOf,
+  BASE_STATS, ROLE_INFO, CLASSES, classOf, roleOf, moveSide, CANDIES, DENS,
 } from './content/index.js';
 import { trainingStats, allMovesOf } from './profile.js';
+import { basicOf, autoSkills, learnset } from './content/learnsets.js';
 import { titleScreen, worldScreen, levelScreen } from './screens.js';
 import { animateBuddies } from './buddy.js';
-import { eggIcon, itemTile, moveIcon, portrait, title, typeChips } from './icons.js';
+import { candyIcon, eggIcon, itemTile, moveIcon, portrait, title, typeChips } from './icons.js';
 
 const BALL = (lid) => `<svg class="ball" viewBox="0 0 64 64" aria-hidden="true">
   <circle cx="32" cy="32" r="29" fill="#f2f5fa"/><path d="M3 32a29 29 0 0 1 58 0Z" fill="${lid}"/>
   <rect x="3" y="29" width="58" height="6" fill="#1a2130"/><circle cx="32" cy="32" r="10" fill="#1a2130"/>
   <circle cx="32" cy="32" r="5.5" fill="#f2f5fa"/><circle cx="32" cy="32" r="29" fill="none" stroke="#1a2130" stroke-width="3"/></svg>`;
 const BOX_COLORS = { poke: '#e5483f', master: '#8e4fd0' };
+const supplyIcon = (kind) => `<img class="supply-img" src="/items/${SUPPLIES[kind].sprite}.png" alt="" draggable="false">`;
 const RARITY_ORDER = ['legendary', 'epic', 'rare', 'common'];
-// The first 151, in Pokedex order.
-const KANTO = Object.values(UNITS).filter((u) => u.dex <= '0151').sort((a, b) => a.dex.localeCompare(b.dex));
+// "Tank · Ranged": how it plays, and how far its repeating attack reaches.
+const roleName = (unit) => `${ROLE_INFO[roleOf(unit)].name} · ${isRanged(basicOf(unit).basic) ? 'Ranged' : 'Melee'}`;
+// Its class and base stats from the games: what makes physical and special moves differ.
+function statSheet(unit) {
+  const s = BASE_STATS[unit.dex];
+  if (!s) return '';
+  const [hp, atk, def, spa, spd, spe] = s;
+  return `<p class="ability"><b>${ROLE_INFO[roleOf(unit)].name}</b> ${ROLE_INFO[roleOf(unit)].info}</p>
+    <p class="ability"><b>${CLASSES[classOf({ hp, atk, def, spa, spd, spe })][0]}</b> ${CLASSES[classOf({ hp, atk, def, spa, spd, spe })][1]}</p>
+    <dl class="stats sides">${[['Attack', atk], ['Defense', def], ['Sp. Atk', spa], ['Sp. Def', spd], ['Speed', spe]]
+    .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+}
+const candyList = (drop) => Object.entries(drop).map(([kind, n]) => `<span class="candy-chip" title="${CANDIES[kind].name}: ${CANDIES[kind].xp} XP each">${candyIcon(CANDIES[kind])}<b>×${n}</b></span>`).join('');
+// The Pokedex, a part for each region, in Pokedex order.
+const ALL_UNITS = Object.values(UNITS).sort((a, b) => a.dex.localeCompare(b.dex));
+const DEX = [['Kanto', ALL_UNITS.filter((u) => u.dex <= '0151')], ['Johto', ALL_UNITS.filter((u) => u.dex > '0151')]];
 
 const HELP = [
   ['Attack', 'Drag one of your Pokémon onto an enemy. Melee Pokémon walk up to it, ranged ones fire from where they stand.'],
   ['Move', 'Drag a Pokémon to a spot on the ground, or select it and click the spot.'],
   ['Heal', 'Drag a healer onto a friend, or onto their card at the bottom.'],
-  ['Skills', 'Keys Q, W and E use the three moves of the selected Pokémon. Keys 1 to 4 pick a Pokémon.'],
+  ['Skills', 'Keys Q, W and E use the moves of the selected Pokémon. A young one starts with a few weak moves and learns the stronger ones as it levels. Keys 1 to 4 pick a Pokémon.'],
   ['Scenery', 'Break rocks and bushes for coins and potions. Tall grass hides and protects, and fire burns it away.'],
+  ['Potions', 'Drag a potion from the tray at the top left onto a Pokémon or its card (or click the potion, then the Pokémon). A Revive wakes a fainted one.'],
+  ['Area moves', 'Earthquake, Magnitude, Surf, Explosion and Self-Destruct hit every Pokémon inside their circle, your own too. Walk friends out first.'],
+  ['Roles', 'Tanks draw enemies with Follow Me or Rage Powder, assassins dash in, attackers and casters power themselves up first. Physical moves meet Defense, special moves meet Sp. Def.'],
+  ['Maps', 'Clear Kanto to open Johto. Dev mode, in the lower left of the main menu, opens every level and can lend you every Pokémon to try.'],
+  ['Waves', 'Each place sends its enemies in waves that walk in along the roads, with a short lull between. Use it to reach the grass or break a rock.'],
+  ['Terrain', 'Water types lurk in water, Fire and Rock types in lava, and Flying types stay up high. A melee move cannot reach them there unless its user swims that pool or flies; ranged moves always can. A flier swoops low after attacking, and a lurker left alone comes ashore.'],
   ['Pause', 'Space pauses the battle. Right click or Escape cancels a move you were aiming.'],
+  ['Candy Dens', 'Short battles you can repeat. They pay EXP Candy (S, M, L, XL): feed it to any of your Pokémon on the Team screen to level it up.'],
   ['Grow', 'Win eggs and coins. Hatch, evolve, change moves and shop between battles.'],
 ];
 
@@ -47,7 +71,16 @@ const ART = {
   unlock: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 22v-6a8 8 0 0 1 15-4" fill="none" stroke="#3a3a30" stroke-width="5" stroke-linecap="round"/><path d="M16 22v-6a8 8 0 0 1 15-4" fill="none" stroke="#d9d2b4" stroke-width="2" stroke-linecap="round"/><rect x="10" y="21" width="28" height="20" rx="4" fill="#ffcb05" stroke="#3a3a30" stroke-width="2.5"/><circle cx="24" cy="29" r="3" fill="#3a3a30"/><path d="M24 31v5" stroke="#3a3a30" stroke-width="3"/></svg>',
 };
 
-export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }) {
+// How far in each screen is, so moving between them slides the right way.
+const DEPTH = { home: 0, starter: 1, adventure: 1, dens: 1, eggs: 1, pokedex: 1, shop: 1, bag: 1, help: 1, training: 1, area: 2, team: 3, result: 4 };
+// Parts that scroll on their own, and should stay put when their screen is drawn again.
+const SCROLLERS = ['.roster', '.learn', '.choices', '.preview', '.places'];
+const SORTS = [['caught', 'As caught'], ['level', 'Level'], ['name', 'Name'], ['type', 'Type']];
+// How to find the same button again after its screen is redrawn.
+const sameButton = (button) => Object.entries(button.dataset)
+  .map(([key, value]) => `[data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(value)}"]`).join('');
+
+export function createMenu({ profile, polish, onStart, onTrain, onShow, onArea, onQuit, onTutorial }) {
   const root = document.getElementById('screen');
   let screen = 'home';
   let focus = null; // family shown on the Team screen
@@ -60,6 +93,7 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
   let opening = false;
   let starterPick = STARTERS[1];
   let slot = 0; // which of the three moves is being changed
+  let fed = ''; // what the last candy did
   let shopTab = 'pokemon';
   let hatched = null; // what the last egg gave
   let hatching = null; // colour of the egg that is shaking
@@ -74,6 +108,25 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
   let trainSearch = '';
   let trainType = '';
   let trainLook = 'route';
+  let bagTab = 'items';
+  let previewOpen = false; // the waves and rewards card on the level path
+  let teamSort = 'caught';
+  let pressed = null; // the button just clicked: { selector, keyboard }
+  let drawn = ''; // whose details the screen showed last
+  let evolved = false; // flash the picture of the one that just evolved
+
+  // What a Pokemon knows at the very start, as shown when picking one.
+  const firstMoves = (unit) => {
+    const { basic, from } = basicOf(unit);
+    const others = learnset(unit).filter((m) => m.level <= 1 && m.move !== from).map((m) => MOVES[m.move].name);
+    return [MOVES[basic].name, ...others].join(', ');
+  };
+  // The training ground starts each Pokemon with its strongest attacks.
+  const trainSkills = (id) => {
+    const { from } = basicOf(UNITS[id]);
+    const all = allMovesOf(UNITS[id], UNITS).filter((move) => move !== from);
+    return autoSkills(all.map((move) => ({ move, level: MOVES[move].power })));
+  };
 
   const h = (html) => {
     const template = document.createElement('template');
@@ -86,12 +139,38 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
     if (!profile.data.starter) { if (!['starter', 'help', 'training'].includes(name)) name = 'home'; }
     else if (name === 'starter') name = 'home';
     if (name === 'home' && (screen !== 'home' || visit < 0)) visit++;
-    if (name !== screen) { confirmReset = false; root.scrollTop = 0; }
+    const moved = name !== screen || root.hidden || !root.firstElementChild;
+    const backwards = DEPTH[name] < DEPTH[screen];
+    if (name !== screen) { confirmReset = false; fed = ''; root.scrollTop = 0; }
+    if (name !== 'area') previewOpen = false;
     screen = name;
+    const kept = moved ? [] : SCROLLERS.map((part) => root.querySelector(part)?.scrollTop ?? 0);
     root.hidden = false;
     onShow();
     const view = VIEWS[name]();
     root.replaceChildren(view);
+
+    const showing = `${focus} ${trainFocus}`;
+    if (moved) view.classList.add(backwards ? 'enter-back' : 'enter');
+    else {
+      SCROLLERS.forEach((part, i) => {
+        // another Pokemon's move list starts at its top
+        if (showing !== drawn && (part === '.learn' || part === '.choices')) return;
+        const node = root.querySelector(part);
+        if (node && kept[i]) node.scrollTop = kept[i];
+      });
+      if (showing !== drawn) view.classList.add('swap-detail');
+      const again = pressed?.selector && root.querySelector(pressed.selector);
+      if (again) {
+        again.classList.add('bump');
+        if (pressed.keyboard) again.focus({ preventScroll: true }); // keep your place
+      }
+    }
+    drawn = showing;
+    pressed = null;
+    if (evolved) root.querySelector('.detail-head')?.classList.add('evolved');
+    evolved = false;
+    polish.tally(profile.data.coins);
   }
   const hide = () => { root.hidden = true; };
 
@@ -105,6 +184,21 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       </header></div>`);
     view.append(...body);
     return view;
+  }
+
+  // The candy you can feed the Pokemon on the Team screen.
+  function candyRows(mine) {
+    if (mine.dev) return '';
+    const kinds = Object.keys(CANDIES).filter((kind) => profile.candyCount(kind));
+    const said = fed ? `<p class="fed" role="status">${fed}</p>` : '';
+    if (mine.level >= GROWTH.maxLevel) return said;
+    if (!kinds.length) return `${said}<p class="muted candy-none">No EXP Candy ${fed ? 'left' : 'yet'}. Win some in the Candy Dens. <button type="button" data-go="dens">Candy Dens</button></p>`;
+    return `<div class="feed" aria-label="Feed EXP Candy">${kinds.map((kind) => {
+      const n = profile.candyCount(kind);
+      return `<div class="feed-row">${candyIcon(CANDIES[kind])}<span><strong>${CANDIES[kind].short} ×${n}</strong><small>+${CANDIES[kind].xp} XP</small></span>
+        <button type="button" data-candy="${kind}" data-n="1">Use 1</button>
+        <button type="button" data-candy="${kind}" data-n="${n}" ${n < 2 ? 'disabled' : ''}>Use all</button></div>`;
+    }).join('')}${said}</div>`;
   }
 
   const readyToEvolve = () => profile.owned().filter((f) => profile.evolution(f)?.ready).length;
@@ -132,7 +226,7 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
           const unit = UNITS[id];
           return `<button type="button" class="pick" data-starter="${id}" aria-pressed="${id === starterPick}" style="--mon:${unit.color}">
             ${portrait(unit)}<strong>${unit.name}</strong><span class="types">${typeChips(unit.types)}</span>
-            <small>${isRanged(unit.basic) ? 'Ranged' : 'Melee'} · ${unit.skills.map((s) => MOVES[s].name).join(', ')}</small></button>`;
+            <small>${isRanged(basicOf(unit).basic) ? 'Ranged' : 'Melee'} · ${firstMoves(unit)}</small></button>`;
         }).join('')}</div>
         <button type="button" class="primary big" data-action="choose">I choose ${picked.name}</button>
       </div>`);
@@ -146,7 +240,7 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
     training() {
       if (!trainTeam) {
         const start = profile.data.starter ? profile.data.team.map((f) => profile.formOf(f).id) : ['charmander', 'squirtle', 'pikachu', 'happiny'];
-        trainTeam = start.map((id) => ({ id, level: 20, skills: [...UNITS[id].skills] }));
+        trainTeam = start.map((id) => ({ id, level: 20, skills: trainSkills(id) }));
       }
       trainFocus = Math.min(trainFocus, trainTeam.length - 1);
       const everyone = Object.values(UNITS).sort((a, b) => a.dex.localeCompare(b.dex) || a.id.localeCompare(b.id));
@@ -173,12 +267,14 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
         const unit = UNITS[entry.id];
         const ability = ABILITIES[abilityOf(unit)];
         panel.innerHTML = `<div class="detail-head">${portrait(unit)}<div><h3>${unit.name}</h3><span class="types">${typeChips(unit.types)}</span>
-            <p>${unit.healer ? 'Healer' : isRanged(unit.basic) ? 'Ranged' : 'Melee'} · ${title(mobilityOf(unit))}</p></div></div>
+            <p>${roleName(unit)} · ${title(mobilityOf(unit))}</p></div></div>
           <p class="ability"><b>${ability.name}</b> ${ability.info}</p>
           <label class="level-pick">Level <b>${entry.level}</b><input type="range" min="1" max="${GROWTH.maxLevel}" value="${entry.level}" data-train-level></label>
           <div class="slots" role="group" aria-label="Move slot to change"></div>
           <div class="learn"></div>`;
-        panel.querySelector('.slots').append(...entry.skills.map((id, i) => {
+        panel.querySelector('.slots').append(...[0, 1, 2].map((i) => {
+          const id = entry.skills[i];
+          if (!id) return h(`<button type="button" class="slot-btn empty" data-train-slot="${i}" aria-pressed="${i === trainSlot}"><small>${'QWE'[i]}</small><strong>Empty</strong></button>`);
           const button = h(`<button type="button" class="slot-btn" data-train-slot="${i}" aria-pressed="${i === trainSlot}"><small>${'QWE'[i]}</small><strong>${MOVES[id].name}</strong></button>`);
           button.prepend(moveIcon(id));
           return button;
@@ -187,7 +283,7 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
           const move = MOVES[id];
           const used = entry.skills.indexOf(id);
           const button = h(`<button type="button" data-train-move="${id}" class="${used >= 0 ? 'used' : ''}">
-            <span><strong>${move.name}</strong><small>${title(move.type)} · ${move.power ? `${move.power} power · ` : ''}${move.cooldown}s · ${move.info}</small></span><em>${used >= 0 ? `Slot ${'QWE'[used]}` : ''}</em></button>`);
+            <span><strong>${move.name}</strong><small>${title(move.type)}${moveSide(move)} · ${move.power > 1 ? `${move.power} power · ` : ''}${move.cooldown}s · ${move.info}</small></span><em>${used >= 0 ? `Slot ${'QWE'[used]}` : ''}</em></button>`);
           button.prepend(moveIcon(id));
           return button;
         }));
@@ -203,8 +299,34 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       return frame('Training ground', [columns, start]);
     },
 
+    dens() {
+      onArea('route');
+      const have = Object.keys(CANDIES).map((kind) => `<span class="candy-chip" title="${CANDIES[kind].name}">${candyIcon(CANDIES[kind])}<b>×${profile.candyCount(kind)}</b></span>`).join('');
+      const cleared = profile.levelsCleared();
+      const cards = DENS.map((den) => {
+        const open = profile.denOpen(den);
+        const types = [...new Set(den.zones[0].enemies.flatMap((e) => UNITS[e.unit ?? e].types))];
+        return `<section class="panel den${open ? '' : ' locked'}">
+          <h3>${den.name}</h3><small>Suggested Lv ${den.level}</small>
+          <span class="types">${typeChips(types.slice(0, 5))}</span>
+          <div class="den-drop">${candyList(den.drop)}</div>
+          <button type="button" class="primary" data-den="${den.id}" ${open ? '' : 'disabled'}>${open ? 'Battle' : `Clear ${den.opens - cleared} more level${den.opens - cleared > 1 ? 's' : ''}`}</button>
+        </section>`;
+      }).join('');
+      return frame('Candy Dens', [
+        h(`<p class="muted center">Three quick waves, as often as you like. Win them for EXP Candy, then use it on the Team screen.</p>`),
+        h(`<div class="candy-shelf" aria-label="Your candy">${have}</div>`),
+        h(`<div class="shelf dens">${cards}</div>`),
+      ]);
+    },
+
     help() {
-      return frame('How to play', [h(`<ul class="help-list">${HELP.map(([what, how]) => `<li><b>${what}</b><span>${how}</span></li>`).join('')}</ul>`)]);
+      const parts = [h(`<ul class="help-list">${HELP.map(([what, how]) => `<li><b>${what}</b><span>${how}</span></li>`).join('')}</ul>`)];
+      if (profile.data.starter) {
+        parts.push(h(`<div class="actions"><p class="muted">The opening scene and practice battle. Nothing in it changes your save.</p>
+          <button type="button" class="primary big" data-action="tutorial">Play the tutorial</button></div>`));
+      }
+      return frame('How to play', parts);
     },
 
     eggs() {
@@ -213,39 +335,44 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
         stage = `<div class="hatch">${eggIcon(hatching)}<p class="textbox">Oh? The egg is moving...</p></div>`;
       } else if (hatched) {
         const unit = profile.formOf(hatched.family);
-        const rarity = EGGS[hatched.rarity];
+        const rarity = EGGS[hatched.got ?? hatched.rarity];
         const inTeam = profile.data.team.includes(hatched.family);
         stage = `<div class="hatched" style="--rarity:${rarity.color}">
-          <span class="rarity-tag">${rarity.name}${hatched.isNew ? ' · New!' : ` · ★${hatched.stars}`}</span>
+          <span class="rarity-tag">${hatched.healer ? 'Healer · ' : ''}${rarity.name}${hatched.isNew ? ' · New!' : ` · ★${hatched.stars}`}</span>
           ${portrait(unit)}
           <div class="textbox"><b>${unit.name} hatched!</b><span class="types" style="justify-content:center">${typeChips(unit.types)}</span>
             ${hatched.isNew ? (inTeam ? 'It joined your team.' : 'It is waiting on the Team screen.') : `You had one already: +${hatched.xp} XP and ${Math.round(HATCH.starBonus * 100)}% stronger per star.`}</div></div>`;
       }
       const list = profile.data.eggs.map((egg, i) => `<button type="button" class="egg-card" data-hatch="${i}" style="--rarity:${EGGS[egg.rarity].color}" ${hatching ? 'disabled' : ''}>
-        ${eggIcon(EGGS[egg.rarity].color)}<strong>${EGGS[egg.rarity].name}</strong><small>Hatch</small></button>`).join('');
+        ${eggIcon(EGGS[egg.rarity].color)}<strong>${egg.guarantee === 'healer' ? 'Healer egg' : EGGS[egg.rarity].name}</strong><small>${egg.guarantee === 'healer' ? 'A healer is inside' : 'Hatch'}</small></button>`).join('');
+      const contents = Object.entries(EGG_CONTENTS).map(([egg, odds]) => `<li style="--rarity:${EGGS[egg].color}"><b>${EGGS[egg].name} egg</b>
+        <span>${Object.entries(odds).map(([rarity, chance]) => `<i class="odds-chip" style="--rarity:${EGGS[rarity].color}">${Math.round(chance * 100)}% ${EGGS[rarity].name}</i>`).join('')}</span></li>`).join('');
       return frame(`Eggs <small>${profile.data.eggs.length}</small>`, [
         h(`<div class="stage" role="status">${stage}</div>`),
         h(`<div class="eggs">${list || '<p class="muted">No eggs waiting.</p>'}</div>`),
-        h(`<p class="muted center">${Object.values(EGGS).map((e) => `<b style="color:${e.color}">${e.name}</b>`).join(' · ')}<br>
-          Better eggs come from later levels and harder difficulties.</p>`),
+        h(`<section class="panel contents"><h3>What is inside an egg</h3><ul>${contents}</ul>
+          <p class="muted">Better eggs come from later levels and harder difficulties. The first egg of a new game always holds a healer.</p></section>`),
       ]);
     },
 
     pokedex() {
-      const have = KANTO.filter((u) => profile.data.caught[u.id]).length;
-      const grid = h(`<div class="dex">${KANTO.map((unit) => {
-        const caught = profile.data.caught[unit.id];
-        const rarity = EGGS[UNITS[unit.family].rarity];
-        return `<figure class="${caught ? 'caught' : ''}" style="--rarity:${rarity.color}" title="${caught ? unit.name : `Not yet found · ${rarity.name} line`}">
-          ${portrait(unit)}<figcaption><small>#${Number(unit.dex)}</small>${caught ? unit.name : '???'}</figcaption></figure>`;
-      }).join('')}</div>`);
-      return frame(`Pokédex <small>${have} of ${KANTO.length}</small>`, [grid]);
+      const found = (list) => list.filter((u) => profile.data.caught[u.id]).length;
+      const parts = DEX.flatMap(([region, list]) => [
+        h(`<h3 class="dex-region">${region} <small>${found(list)} of ${list.length}</small></h3>`),
+        h(`<div class="dex">${list.map((unit) => {
+          const caught = profile.data.caught[unit.id];
+          const rarity = EGGS[UNITS[unit.family].rarity];
+          return `<figure class="${caught ? 'caught' : ''}" style="--rarity:${rarity.color}" title="${caught ? unit.name : `Not yet found · ${rarity.name} line`}">
+            ${portrait(unit)}<figcaption><small>#${Number(unit.dex)}</small>${caught ? unit.name : '???'}</figcaption></figure>`;
+        }).join('')}</div>`),
+      ]);
+      return frame(`Pokédex <small>${found(ALL_UNITS)} of ${ALL_UNITS.length}</small>`, parts);
     },
 
-    // The world map of Kanto, with a marker for each big zone.
+    // The world map of one region, with a marker for each big zone.
     adventure() {
-      if (!area || !isOpen(area.levels[0])) area = newestZone();
-      onArea(area.look);
+      if (!area) area = newestZone(); // it may be a locked one, when looking at the next region
+      onArea(area.look, area.id);
       return worldScreen({ profile, area, isOpen, clearedIn });
     },
 
@@ -255,14 +382,20 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       if (!area || !isOpen(area.levels[0])) { area = AREAS[0]; level = null; }
       if (!level || level.areaId !== area.id || !isOpen(level)) level = nextLevel(area);
       if (!isOpen(level, difficulty)) difficulty = 'easy';
-      onArea(area.look);
+      onArea(area.look, area.id);
       tall = isTall();
-      return levelScreen({ profile, area, level, difficulty, isOpen, tall });
+      return levelScreen({ profile, area, level, difficulty, isOpen, tall, preview: previewOpen });
     },
 
     team() {
       if (!profile.data.pokemon[focus]) focus = profile.data.team[0];
-      const roster = h(`<div class="roster">${profile.owned().map((family) => {
+      const order = {
+        level: (a, b) => profile.data.pokemon[b].level - profile.data.pokemon[a].level,
+        name: (a, b) => profile.formOf(a).name.localeCompare(profile.formOf(b).name),
+        type: (a, b) => profile.formOf(a).types[0].localeCompare(profile.formOf(b).types[0]) || profile.data.pokemon[b].level - profile.data.pokemon[a].level,
+      }[teamSort];
+      const mineAll = order ? [...profile.owned()].sort(order) : profile.owned();
+      const roster = h(`<div class="roster${mineAll.length > 24 ? ' many' : ''}">${mineAll.map((family) => {
         const unit = profile.formOf(family);
         const slot = profile.data.team.indexOf(family);
         return `<button type="button" class="pick" data-focus="${family}" aria-pressed="${family === focus}" style="--mon:${unit.color}">
@@ -285,18 +418,20 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
 
       const holdable = Object.keys(profile.data.items).filter((item) => profile.canHold(focus, item))
         .sort((a, b) => RARITY_ORDER.indexOf(ITEMS[a].rarity) - RARITY_ORDER.indexOf(ITEMS[b].rarity));
-      const signature = Object.keys(ITEMS).find((item) => ITEMS[item].family === focus);
+      const signature = Object.keys(ITEMS).find((item) => ITEMS[item].family === focus || ITEMS[item].family === unit.family);
 
       const detail = h(`<section class="panel detail" style="--mon:${unit.color}">
         <div class="detail-head">${portrait(unit)}
           <div><h3>${unit.name}</h3><span class="types">${typeChips(unit.types)}</span>
-            <p>Lv ${mine.level} · ${unit.healer ? 'Healer' : isRanged(unit.basic) ? 'Ranged' : 'Melee'}${mine.stars ? ` · ${'★'.repeat(mine.stars)}` : ''}</p></div>
+            <p>Lv ${mine.level} · ${roleName(unit)}${mine.stars ? ` · ${'★'.repeat(mine.stars)}` : ''}</p></div>
         </div>
         <p class="ability"><b>${ABILITIES[abilityOf(unit)].name}</b> ${ABILITIES[abilityOf(unit)].info} · ${title(mobilityOf(unit))}</p>
         <div class="xp"><div class="bar"><i style="width:${mine.level >= GROWTH.maxLevel ? 100 : (mine.xp / need) * 100}%"></i></div>
           <small>${mine.level >= GROWTH.maxLevel ? 'Max level' : `${mine.xp} / ${need} XP to Lv ${mine.level + 1}`}</small></div>
-        <dl class="stats"><div><dt>HP</dt><dd>${stats.hp}</dd></div><div><dt>Attack</dt><dd>${Math.round(stats.power * 100)}</dd></div>
-          <div><dt>Speed</dt><dd>${stats.speed.toFixed(1)}</dd></div></dl>
+        ${candyRows(mine)}
+        <dl class="stats"><div><dt>HP</dt><dd>${stats.hp}</dd></div><div><dt>Power</dt><dd>${Math.round(stats.power * 100)}</dd></div>
+          <div><dt>Walks</dt><dd>${stats.speed.toFixed(1)}</dd></div></dl>
+        ${statSheet(unit)}
         <h4>Moves</h4>
         <ul class="moves-list basic"></ul>
         <div class="slots" role="group" aria-label="Move slot to change"></div>
@@ -319,7 +454,8 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
           ${inTeam ? 'Remove from team' : full ? 'Team is full: remove one first' : 'Add to team'}</button>
       </section>`);
 
-      const basics = unit.healer ? [unit.basic, unit.healer] : [unit.basic];
+      const { basic } = basicOf(unit);
+      const basics = unit.healer ? [basic, unit.healer] : [basic];
       detail.querySelector('.moves-list').append(...basics.map((id) => {
         const kind = MOVES[id].kind === 'heal' ? 'Basic heal' : 'Basic attack';
         const row = h(`<li><span><strong>${MOVES[id].name}</strong><small>${kind} · ${title(MOVES[id].type)}</small></span></li>`);
@@ -327,32 +463,45 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
         return row;
       }));
       const chosenMoves = profile.movesOf(focus);
-      slot = Math.min(slot, chosenMoves.length - 1);
-      detail.querySelector('.slots').append(...chosenMoves.map((id, i) => {
+      slot = Math.max(0, Math.min(slot, chosenMoves.length, 2));
+      const next = profile.moveList(focus).filter((m) => !m.unlocked && m.level).sort((x, y) => x.level - y.level);
+      detail.querySelector('.slots').append(...[0, 1, 2].map((i) => {
+        const id = chosenMoves[i];
+        if (!id) {
+          const later = next[i - chosenMoves.length];
+          return h(`<button type="button" class="slot-btn empty" data-slot="${i}" aria-pressed="${i === slot}">
+            <small>${'QWE'[i]}</small><strong>${later ? `${MOVES[later.move].name} at Lv ${later.level}` : 'Empty'}</strong></button>`);
+        }
         const button = h(`<button type="button" class="slot-btn" data-slot="${i}" aria-pressed="${i === slot}" title="${MOVES[id].info}">
           <small>${'QWE'[i]}</small><strong>${MOVES[id].name}</strong></button>`);
         button.prepend(moveIcon(id));
         return button;
       }));
-      const order = (m) => (m.unlocked ? 0 : m.level ?? 100);
-      detail.querySelector('.learn').append(...profile.moveList(focus).sort((x, y) => order(x) - order(y)).map((entry) => {
+      const learnedFirst = (m) => (m.unlocked ? 0 : m.level ?? 100);
+      detail.querySelector('.learn').append(...profile.moveList(focus).sort((x, y) => learnedFirst(x) - learnedFirst(y)).map((entry) => {
         const move = MOVES[entry.move];
         const used = chosenMoves.indexOf(entry.move);
         const how = entry.unlocked ? (used >= 0 ? `In slot ${'QWE'[used]}` : entry.tm && entry.owned ? 'TM' : 'Learned')
           : entry.level ? `At Lv ${entry.level}${entry.tm ? ' or TM' : ''}` : 'TM in the shop';
         const button = h(`<button type="button" data-learn="${entry.move}" ${entry.unlocked ? '' : 'disabled'} class="${used >= 0 ? 'used' : ''}">
-          <span><strong>${move.name}</strong><small>${title(move.type)} · ${move.power ? `${move.power} power · ` : ''}${move.cooldown}s · ${move.info}</small></span><em>${how}</em></button>`);
+          <span><strong>${move.name}</strong><small>${title(move.type)} · ${move.power > 1 ? `${move.power} power · ` : ''}${move.cooldown}s · ${move.info}</small></span><em>${how}</em></button>`);
         button.prepend(moveIcon(entry.move));
         return button;
       }));
 
       const columns = h('<div class="team-screen"></div>');
-      columns.append(roster, detail);
+      const left = h('<div class="team-left"></div>');
+      if (mineAll.length > 3) {
+        left.append(h(`<div class="sort-bar" role="group" aria-label="Sort your Pokémon">Sort ${SORTS.map(([id, label]) =>
+          `<button type="button" data-sort="${id}" aria-pressed="${teamSort === id}">${label}</button>`).join('')}</div>`));
+      }
+      left.append(roster);
+      columns.append(left, detail);
       return frame(`Team <small>${profile.data.team.length} of ${FORMATION.length}</small>`, [columns], { back: teamBack });
     },
 
     shop() {
-      const tabs = h(`<div class="tabs" role="tablist">${[['pokemon', 'Pokémon'], ['tms', 'TMs'], ['boxes', 'Item boxes']].map(([id, label]) =>
+      const tabs = h(`<div class="tabs" role="tablist">${[['pokemon', 'Pokémon'], ['supplies', 'Potions'], ['tms', 'TMs'], ['boxes', 'Item boxes']].map(([id, label]) =>
         `<button type="button" role="tab" data-tab="${id}" aria-selected="${shopTab === id}">${label}</button>`).join('')}</div>`);
       return frame('Shop', [tabs, ...shopViews[shopTab]()]);
     },
@@ -363,13 +512,21 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
         const unit = UNITS[family];
         return `<section class="panel offer" style="--rarity:${EGGS[rarity].color}">
           ${portrait(unit)}<h3>${unit.name}</h3><span class="types">${typeChips(unit.types)}</span>
-          <small>${EGGS[rarity].name} · ${unit.healer ? 'Healer' : isRanged(unit.basic) ? 'Ranged' : 'Melee'}</small>
+          <small>${EGGS[rarity].name} · ${roleName(unit)}</small>
           <button type="button" class="primary" data-buy="${family}" ${profile.data.coins < price ? 'disabled' : ''}>${price} coins</button>
         </section>`;
       }).join('') || '<p class="muted">Sold out. Clear a level or change the shelf.</p>'}</div>`);
       const foot = h(`<div class="actions"><p class="muted">The shelf changes after every cleared level.</p>
         <button type="button" data-action="restock" ${profile.data.coins < POKEMON_SHOP.refresh ? 'disabled' : ''}>Change the shelf (${POKEMON_SHOP.refresh} coins)</button></div>`);
       return [cards, foot];
+    },
+
+    supplyShelf() {
+      const cards = h(`<div class="shelf">${Object.entries(SUPPLIES).map(([kind, supply]) => `<section class="panel offer">
+        <span class="supply-pic">${supplyIcon(kind)}</span><h3>${supply.name}</h3><small>${supply.info}</small><small>You carry ${profile.supplyCount(kind)}</small>
+        <div class="buy-row"><button type="button" class="primary" data-buy-supply="${kind}" data-n="1" ${profile.data.coins < supply.price ? 'disabled' : ''}>1 · ${supply.price}</button>
+        <button type="button" data-buy-supply="${kind}" data-n="5" ${profile.data.coins < supply.price * 5 ? 'disabled' : ''}>5 · ${supply.price * 5}</button></div></section>`).join('')}</div>`);
+      return [cards, h('<p class="muted center">Drag a potion onto a Pokémon in battle. Rocks and bushes sometimes hide one. Spares sell in the Bag.</p>')];
     },
 
     tmShelf() {
@@ -417,24 +574,54 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
     },
 
     bag() {
-      const owned = Object.keys(profile.data.items).length;
-      const sections = RARITY_ORDER.map((rarity) => {
-        const items = Object.keys(ITEMS).filter((id) => ITEMS[id].rarity === rarity);
-        return h(`<section class="panel"><h3 style="color:${RARITIES[rarity].color}">${RARITIES[rarity].name}</h3>
-          <div class="bag">${items.map((id) => {
-            const stars = profile.data.items[id];
-            const family = ITEMS[id].family;
-            const holder = profile.holderOf(id);
-            const forWhom = family ? `For ${profile.formOf(family).name}` : 'Anyone';
-            if (!stars) return `<div class="entry missing">${itemTile(null)}<span><strong>Not found</strong><small>${family ? forWhom : ''}</small></span></div>`;
-            return `<div class="entry">${itemTile(id, stars)}<span><strong>${ITEMS[id].name} <i>★${stars}</i></strong>
-              <small>${describeItem(id, stars)} · ${forWhom}${holder ? ` · held by ${profile.formOf(holder).name}` : ''}</small></span></div>`;
-          }).join('')}</div></section>`);
-      });
-      return frame(`Bag <small>${owned} of ${Object.keys(ITEMS).length} found</small>`, sections);
+      const tabs = h(`<div class="tabs" role="tablist">${[['items', 'Held items'], ['potions', 'Potions'], ['candy', 'EXP Candy']].map(([id, label]) =>
+        `<button type="button" role="tab" data-bag-tab="${id}" aria-selected="${bagTab === id}">${label}</button>`).join('')}</div>`);
+      if (bagTab === 'candy') {
+        const cards = h(`<div class="bag-grid">${Object.entries(CANDIES).map(([kind, candy]) => `<section class="panel bag-card"><span class="supply-pic">${candyIcon(candy)}</span><strong>${candy.name}</strong><span class="count">×${profile.candyCount(kind)}</span>
+          <small>${candy.xp} XP for one Pokémon</small></section>`).join('')}</div>`);
+        return frame('Bag <small>EXP Candy</small>', [tabs, cards, h('<p class="muted center">Feed candy to a Pokémon on the Team screen. Win it in the Candy Dens. <button type="button" data-go="dens">Candy Dens</button></p>')]);
+      }
+      if (bagTab === 'potions') {
+        const cards = h(`<div class="bag-grid">${Object.entries(SUPPLIES).map(([kind, supply]) => {
+          const n = profile.supplyCount(kind);
+          return `<section class="panel bag-card"><span class="supply-pic">${supplyIcon(kind)}</span><strong>${supply.name}</strong><span class="count">×${n}</span>
+            <small>${supply.info}</small><button type="button" data-sell-supply="${kind}" ${n ? '' : 'disabled'}>Sell one · ${supply.sell} coins</button></section>`;
+        }).join('')}</div>`);
+        return frame('Bag <small>potions</small>', [tabs, cards, h('<p class="muted center">Drag a potion onto a Pokémon in battle. Buy more in the Shop.</p>')]);
+      }
+      const ownedIds = Object.keys(profile.data.items).sort((a, b) => RARITY_ORDER.indexOf(ITEMS[a].rarity) - RARITY_ORDER.indexOf(ITEMS[b].rarity) || ITEMS[a].name.localeCompare(ITEMS[b].name));
+      const cards = h(`<div class="bag-grid">${ownedIds.map((id) => {
+        const stars = profile.data.items[id];
+        const rarity = RARITIES[ITEMS[id].rarity];
+        const holder = profile.holderOf(id);
+        const family = ITEMS[id].family;
+        return `<section class="panel bag-card" style="--rarity:${rarity.color}">${itemTile(id, stars)}<strong>${ITEMS[id].name} <i>★${stars}</i></strong>
+          <small>${describeItem(id, stars)}</small><small>${family ? `For ${profile.formOf(family).name}` : 'Anyone'}${holder ? ` · held by ${profile.formOf(holder).name}` : ''}</small>
+          <button type="button" data-sell="${id}">Sell one star · ${rarity.sell} coins</button></section>`;
+      }).join('') || '<p class="muted">No items yet. Win them from levels and item boxes.</p>'}</div>`);
+      const missing = Object.keys(ITEMS).length - ownedIds.length;
+      return frame(`Bag <small>${ownedIds.length} of ${Object.keys(ITEMS).length} found</small>`, [tabs, cards, h(`<p class="muted center">${missing} more to find. Selling the last star takes the item from whoever holds it.</p>`)]);
+    },
+
+    denResult() {
+      const { won, candies = null, loot = 0 } = result;
+      const cards = Object.entries(candies ?? {}).map(([kind, n], i) => `<li class="reward is-xp" style="--i:${i}"><span class="reward-art">${candyIcon(CANDIES[kind])}</span><b>×${n}</b><small>${CANDIES[kind].name}</small></li>`);
+      if (loot > 0) cards.push(`<li class="reward is-loot" style="--i:${cards.length}"><span class="reward-art">${ART.loot}</span><b>+${loot}</b><small>From rocks and bushes</small></li>`);
+      return frame('Results', [h(`<section class="panel result">
+        <div class="ribbon${won ? '' : ' lost'}">${won ? 'Den cleared!' : 'Defeated'}</div>
+        <p class="result-sub">${level.name}</p>
+        <p class="textbox">${won ? 'The candy is in your Bag. Feed it to a Pokémon on the Team screen.' : 'Your team fainted. A den only pays when every wave is beaten.'}</p>
+        ${cards.length ? `<h3 class="rewards-title">Rewards</h3><ul class="rewards">${cards.join('')}</ul>` : ''}
+        <div class="actions">
+          <button type="button" data-go="home">Main menu</button>
+          <button type="button" data-go="dens">Candy Dens</button>
+          <button type="button" data-go="team">Use candy</button>
+          <button type="button" class="primary" data-den="${level.id}">Battle again</button>
+        </div></section>`)]);
     },
 
     result() {
+      if (result.level.den) return VIEWS.denResult();
       const { won, coins, xp, zones, levelUps, loot = 0, bonus = 0, drop = null } = result;
       const after = LEVELS[LEVELS.findIndex((l) => l.id === level.id) + 1];
       const canGoOn = won && after && isOpen(after);
@@ -454,14 +641,14 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       if (xp > 0) card('xp', ART.xp, `+${xp}`, 'EXP for each Pokémon');
       for (const up of levelUps) card('up', portrait(UNITS[profile.data.pokemon[up.family]?.form ?? up.family]), `Lv ${up.level}`, up.canEvolve ? `${up.name} can evolve!` : `${up.name} grew`);
       const egg = result.egg && profile.data.eggs.length ? result.egg : null;
-      if (egg) card('egg', eggIcon(EGGS[egg.rarity].color), `${EGGS[egg.rarity].name} egg`, 'Hatch it on the Eggs screen', `--rarity:${EGGS[egg.rarity].color}`);
+      if (egg) card('egg', eggIcon(EGGS[egg.rarity].color), egg.guarantee === 'healer' ? 'Healer egg' : `${EGGS[egg.rarity].name} egg`, 'Hatch it on the Eggs screen', `--rarity:${EGGS[egg.rarity].color}`);
       if (drop) {
         const item = ITEMS[drop.item];
         const rarity = RARITIES[drop.rarity];
         card('item', itemTile(drop.item), item.name, drop.refund ? `Already ★${MAX_STARS}: +${drop.refund} coins` : `${rarity.name} item${drop.isNew ? ' · New!' : ` · now ★${drop.stars}`}`, `--rarity:${rarity.color}`);
       }
       if (won && result.firstClear) {
-        if (difficulty === 'easy' && after && level.last) card('unlock', ART.unlock, after.areaName, 'New big zone open');
+        if (difficulty === 'easy' && after && level.last) card('unlock', ART.unlock, after.areaName, after.region === level.region ? 'New big zone open' : `${after.region} is open`);
         else if (difficulty === 'easy' && after) card('unlock', ART.unlock, `Level ${after.number}`, 'Now open');
         const next = DIFFICULTIES[DIFFICULTIES.findIndex((d) => d.id === difficulty) + 1];
         if (next) card('unlock', ART.unlock, next.name, `Open for ${level.number}`);
@@ -486,13 +673,19 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
     },
   };
 
-  const shopViews = { pokemon: () => VIEWS.pokemonShelf(), tms: () => VIEWS.tmShelf(), boxes: () => VIEWS.boxShelf() };
+  const shopViews = { pokemon: () => VIEWS.pokemonShelf(), supplies: () => VIEWS.supplyShelf(), tms: () => VIEWS.tmShelf(), boxes: () => VIEWS.boxShelf() };
 
   // ---- clicks --------------------------------------------------------------
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const { go, action, box, equip } = button.dataset;
+    pressed = { selector: sameButton(button), keyboard: !event.detail };
+    const tabbed = button.dataset.tab || button.dataset.bagTab;
+    // after drawing: slide in what the tab holds
+    const swapTab = () => root.querySelector('.menu')?.classList.add('swap-tab');
+    const nameOf = (family) => profile.formOf(family).name;
+    if (button.dataset.sort) { teamSort = button.dataset.sort; show(); return; }
     if (button.dataset.area) {
       // One click picks a big zone; clicking the picked one goes in.
       const zone = AREAS.find((a) => a.id === button.dataset.area);
@@ -504,17 +697,47 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       show(again ? 'area' : 'adventure');
       return;
     }
+    if (button.dataset.region) {
+      // Show that region at its furthest open zone, or its first if none is open yet.
+      const zones = AREAS.filter((a) => a.region === button.dataset.region);
+      area = [...zones].reverse().find((a) => isOpen(a.levels[0])) ?? zones[0];
+      level = null;
+      difficulty = 'easy';
+      show('adventure');
+      return;
+    }
     if (action === 'enter') { level = null; show('area'); return; }
     if (button.dataset.level) { level = LEVELS.find((l) => l.id === button.dataset.level); show(); return; }
     if (button.dataset.difficulty) { difficulty = button.dataset.difficulty; show(); return; }
     const shown = button.dataset.focus;
 
+    if (button.dataset.bagTab) { bagTab = button.dataset.bagTab; show(); if (tabbed) swapTab(); return; }
+    if (button.dataset.sell) {
+      const item = button.dataset.sell;
+      if (profile.sellItem(item)) polish.toast(`Sold one star of ${ITEMS[item].name}`);
+      show();
+      return;
+    }
+    if (button.dataset.sellSupply) {
+      const kind = button.dataset.sellSupply;
+      if (profile.sellSupply(kind, 1)) polish.toast(`Sold 1 ${SUPPLIES[kind].name}`);
+      show();
+      return;
+    }
+    if (button.dataset.buySupply) {
+      const kind = button.dataset.buySupply;
+      const n = Number(button.dataset.n) || 1;
+      if (profile.buySupply(kind, n)) polish.toast(`Bought ${n} × ${SUPPLIES[kind].name}`);
+      show();
+      return;
+    }
+    if (action === 'preview') { previewOpen = !previewOpen; show(); return; }
     if (button.dataset.trainAdd) {
       const id = button.dataset.trainAdd;
       const at = trainTeam.findIndex((t) => t.id === id);
       if (at >= 0) trainFocus = at;
-      else if (trainTeam.length < FORMATION.length) { trainTeam.push({ id, level: 20, skills: [...UNITS[id].skills] }); trainFocus = trainTeam.length - 1; }
-      else { trainTeam[trainFocus] = { id, level: trainTeam[trainFocus].level, skills: [...UNITS[id].skills] }; }
+      else if (trainTeam.length < FORMATION.length) { trainTeam.push({ id, level: 20, skills: trainSkills(id) }); trainFocus = trainTeam.length - 1; }
+      else { trainTeam[trainFocus] = { id, level: trainTeam[trainFocus].level, skills: trainSkills(id) }; }
       trainSlot = 0;
       show();
       return;
@@ -537,6 +760,7 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       show();
       return;
     }
+    if (action === 'tutorial') { hide(); onTutorial(); return; }
     if (action === 'train') {
       hide();
       onTrain(trainTeam.map((t) => trainingStats(UNITS[t.id], t.level, t.skills)), trainLook);
@@ -550,14 +774,35 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       show(go);
       return;
     }
-    if (button.dataset.tab) { shopTab = button.dataset.tab; reveal = null; show(); return; }
-    if (button.dataset.buy) { profile.buyPokemon(button.dataset.buy); show(); return; }
-    if (button.dataset.tm) { profile.buyTM(button.dataset.tm); show(); return; }
+    if (button.dataset.tab) { shopTab = button.dataset.tab; reveal = null; show(); swapTab(); return; }
+    if (button.dataset.buy) {
+      const family = button.dataset.buy;
+      if (profile.buyPokemon(family)) polish.toast(`${UNITS[family].name} joined you!`);
+      show();
+      return;
+    }
+    if (button.dataset.tm) {
+      const move = button.dataset.tm;
+      if (profile.buyTM(move)) polish.toast(`${MOVES[move].name} TM bought. Teach it on the Team screen.`);
+      show();
+      return;
+    }
     if (button.dataset.slot !== undefined) { slot = Number(button.dataset.slot); show(); return; }
-    if (button.dataset.learn) { profile.setMove(focus, slot, button.dataset.learn); show(); return; }
-    if (action === 'restock') { profile.refreshShelf(); show(); return; }
+    if (button.dataset.learn) {
+      const move = button.dataset.learn;
+      if (profile.setMove(focus, slot, move)) polish.toast(`${nameOf(focus)} has ${MOVES[move].name} on ${'QWE'[profile.movesOf(focus).indexOf(move)]}`);
+      show();
+      return;
+    }
+    if (action === 'restock') { if (profile.refreshShelf()) polish.toast('New Pokémon on the shelf'); show(); return; }
     if (button.dataset.starter) { starterPick = button.dataset.starter; show(); return; }
-    if (button.dataset.evolve) { profile.evolve(focus, button.dataset.evolve); show(); return; }
+    if (button.dataset.evolve) {
+      const before = nameOf(focus);
+      evolved = profile.evolve(focus, button.dataset.evolve);
+      if (evolved) polish.toast(`${before} evolved into ${nameOf(focus)}!`);
+      show();
+      return;
+    }
     if (button.dataset.hatch !== undefined) { hatchEgg(Number(button.dataset.hatch)); return; }
     if (action === 'hatch-new') {
       screen = 'eggs';
@@ -565,6 +810,8 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       return;
     }
     if (action === 'quit') { onQuit(); return; }
+    if (action === 'dev') { profile.setDev(!profile.data.dev); area = null; level = null; difficulty = 'easy'; focus = null; show(); return; }
+    if (action === 'dev-all') { profile.lendAll(!profile.lent()); focus = null; show(); return; }
     if (action === 'choose') {
       profile.chooseStarter(starterPick);
       // Straight into the first battle.
@@ -576,14 +823,49 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
       onStart(level, difficulty);
       return;
     }
-    if (shown) { focus = shown; slot = 0; show(); return; }
-    if (equip !== undefined) { profile.equip(focus, equip || null); show(); return; }
+    if (shown) { focus = shown; slot = 0; fed = ''; show(); return; }
+    if (button.dataset.candy) {
+      const bar = () => root.querySelector('.detail .xp .bar i');
+      const from = bar()?.style.width;
+      const ate = profile.useCandy(focus, button.dataset.candy, Number(button.dataset.n));
+      if (ate) fed = ate.gained ? `${nameOf(focus)} grew to Lv ${ate.level}!` : `${nameOf(focus)} gained ${ate.used * CANDIES[button.dataset.candy].xp} XP.`;
+      show();
+      root.querySelector('.detail .xp')?.classList.toggle('grew', Boolean(ate?.gained));
+      // the EXP bar fills from where it was (from empty after a new level)
+      const node = bar();
+      if (node && ate) {
+        const to = node.style.width;
+        node.style.transition = 'none';
+        node.style.width = ate.gained ? '0%' : from;
+        void node.offsetWidth;
+        node.style.transition = 'width 0.6s var(--ease)';
+        node.style.width = to;
+      }
+      return;
+    }
+    if (button.dataset.den) {
+      level = DENS.find((den) => den.id === button.dataset.den);
+      difficulty = 'easy';
+      hide();
+      onStart(level, difficulty);
+      return;
+    }
+    if (equip !== undefined) {
+      if (profile.equip(focus, equip || null)) polish.toast(equip ? `${nameOf(focus)} holds ${ITEMS[equip].name}` : `${nameOf(focus)}'s item is back in the Bag`);
+      show();
+      return;
+    }
     if (box) { open(box); return; }
 
     if (action === 'team') {
       const team = profile.data.team;
-      if (!team.includes(focus)) profile.setTeam([...team, focus]);
-      else if (team.length > 1) profile.setTeam(team.filter((f) => f !== focus));
+      if (!team.includes(focus)) {
+        profile.setTeam([...team, focus]);
+        polish.toast(`${nameOf(focus)} joined your team`);
+      } else if (team.length > 1) {
+        profile.setTeam(team.filter((f) => f !== focus));
+        polish.toast(`${nameOf(focus)} left your team`);
+      } else polish.toast('Your team needs at least one Pokémon');
     }
     if (action === 'next') {
       level = LEVELS[LEVELS.findIndex((l) => l.id === level.id) + 1];
@@ -659,13 +941,18 @@ export function createMenu({ profile, onStart, onTrain, onShow, onArea, onQuit }
   function showResult(summary) {
     result = summary;
     ({ level, difficulty } = summary);
-    area = AREAS.find((a) => a.id === level.areaId);
+    area = level.den ? null : AREAS.find((a) => a.id === level.areaId);
     show('result');
+    // Enter goes on, once there has been time to let go of the battle's keys
+    setTimeout(() => {
+      if (screen === 'result' && !root.hidden && document.activeElement === document.body) root.querySelector('.result .actions .primary')?.focus({ preventScroll: true });
+    }, 1200);
   }
 
   // Escape goes one step out.
   const back = () => {
     if (root.hidden || screen === 'home') return;
+    if (previewOpen) { previewOpen = false; show(); return; }
     show(screen === 'area' ? 'adventure' : screen === 'team' ? teamBack : 'home');
   };
   window.addEventListener('resize', () => { if (!root.hidden && screen === 'area' && tall !== isTall()) show(); });

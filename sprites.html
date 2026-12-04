@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sprite catalog: Pokemon Legend</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #55606e; color: #fff; font: 13px system-ui, sans-serif; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    h2 { font-size: 14px; margin: 18px 0 8px; }
+    .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    figure { margin: 0; }
+    canvas { display: block; image-rendering: pixelated; outline: 1px dashed #ff6a6a; background: repeating-conic-gradient(#8a94a2 0 25%, #7c8694 0 50%) 0 0 / 16px 16px; }
+    figcaption { margin-top: 3px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Every scenery sprite on its own</h1>
+  <p>The dashed line is the picture's box (one chequer square is half a map square). Look here before using a sprite in a field. Only in development: <code>npm run dev</code>, then <code>/sprites.html</code>.</p>
+  <main></main>
+  <script type="module" src="/src/catalog.js"></script>
+</body>
+</html>

@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'epic', // of the egg it hatches from
   color: '#a58cff',
-  evolvesTo: { unit: 'dragonair', level: 10 },
+  evolvesTo: { unit: 'dragonair', level: 30 },
   hp: 330,
   speed: 2.87,
   power: 0.82, // attack and healing multiplier

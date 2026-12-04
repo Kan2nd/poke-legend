@@ -6,10 +6,10 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#59a8ff',
-  evolvesTo: { unit: 'gyarados', level: 7 },
+  evolvesTo: { unit: 'gyarados', level: 20 },
   hp: 253,
   speed: 3.27,
   power: 0.61, // attack and healing multiplier
-  basic: 'aquaTail',
+  basic: 'tackle',
   skills: ['waterGun', 'surf', 'hydroPump'],
 };

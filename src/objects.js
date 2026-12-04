@@ -1,6 +1,14 @@
 // Field objects from FireRed itself (pret/pokefirered, graphics/object_events and
 // graphics/field_effects): the Rock Smash rock, the Cut tree, the Strength boulder, and the
 // tall-grass and ripple animations. Each becomes a strip of 16x16 frames, left to right.
+import { SHEETS, sheetSquare } from './content/tilesets.js';
+import { square, cutOut } from './tiles.js';
+
+// Things to break that come from a sheet of squares instead (one picture each). Needs loadTiles first.
+// drop: the empty rows under the drawing, so it is shifted down onto the ground.
+const FROM_SHEET = { villageRock: { number: sheetSquare(1, 15), drop: 2 }, villageBush: { number: sheetSquare(7, 12), drop: 0 } };
+// Things to break that are one square of the Emerald town, cut from its paving.
+const FROM_PORT = { portJar: 524, portCrate: 831 };
 const FILES = {
   rock: { file: 'rock_smash_rock', frames: 4 }, // whole, then breaking apart
   tree: { file: 'cut_tree', frames: 4 }, // whole, then cut down
@@ -46,4 +54,17 @@ export async function loadObjects() {
   }));
 }
 
-export const objectStrip = (name) => strips[name];
+export function objectStrip(name) {
+  if (!strips[name] && name in FROM_PORT) {
+    const set = 'em_slateport';
+    strips[name] = { canvas: cutOut(square(FROM_PORT[name], set), [1, 514, 528, 529], set), frames: 1, size: SIZE };
+  }
+  if (!strips[name] && name in FROM_SHEET) {
+    const { number, drop } = FROM_SHEET[name];
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = SIZE;
+    canvas.getContext('2d').drawImage(square(number, Object.keys(SHEETS)[0]), 0, drop);
+    strips[name] = { canvas, frames: 1, size: SIZE };
+  }
+  return strips[name];
+}

@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'rare', // of the egg it hatches from
   healer: 'softHeal', // its basic action on a friend
-  evolvesTo: { unit: 'chansey', level: 5 },
+  evolvesTo: { unit: 'chansey', level: 15 },
   color: '#ff93c9',
   hp: 280,
   speed: 2.6,

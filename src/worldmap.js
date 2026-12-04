@@ -1,4 +1,4 @@
-// The Kanto world map, assembled from FireRed map squares. Each big zone owns the land nearest
+// The world maps of Kanto and Johto, assembled from FireRed map squares. Each big zone owns the land nearest
 // to it; its place on the map comes from `map` in its area file (in map squares).
 import { square, stamp, cutOut } from './tiles.js';
 
@@ -6,20 +6,41 @@ export const MAP_WIDTH = 62;
 export const MAP_HEIGHT = 42;
 const SIZE = 16;
 
-// The mainland's coast, and Cinnabar Island off the south-west.
-const MAINLAND = [[3, 4], [9, 2], [22, 3], [31, 2], [41, 2], [50, 1], [58, 4], [60, 11], [58, 18], [60, 24], [55, 30],
-  [47, 31], [44, 28], [40, 29], [38, 32], [32, 29], [25, 31], [20, 33], [12, 31], [5, 30], [4, 24], [2, 15]];
-const ISLAND = { x: 17, y: 37.4, rx: 8, ry: 3.8 };
-
-// Towns of Kanto, for labels and roads.
-export const TOWNS = {
-  Pallet: [17, 30], Viridian: [17, 21], Pewter: [17, 8], Cerulean: [40, 8], Saffron: [39, 17],
-  Vermilion: [39, 25], Lavender: [52, 17], Fuchsia: [41, 30], Cinnabar: [13, 38], 'Indigo Plateau': [6, 6],
+// Each region's coast, its one island, towns (for labels), roads, the sea route to the island
+// (dashed) and any lava pools. Positions are in map squares.
+export const MAPS = {
+  Kanto: {
+    mainland: [[3, 4], [9, 2], [22, 3], [31, 2], [41, 2], [50, 1], [58, 4], [60, 11], [58, 18], [60, 24], [55, 30],
+      [47, 31], [44, 28], [40, 29], [38, 32], [32, 29], [25, 31], [20, 33], [12, 31], [5, 30], [4, 24], [2, 15]],
+    island: { x: 17, y: 37.4, rx: 8, ry: 3.8 }, // Cinnabar
+    towns: {
+      Pallet: [17, 30], Viridian: [17, 21], Pewter: [17, 8], Cerulean: [40, 8], Saffron: [39, 17],
+      Vermilion: [39, 25], Lavender: [52, 17], Fuchsia: [41, 30], Cinnabar: [13, 38], 'Indigo Plateau': [6, 6],
+    },
+    roads: [
+      [[17, 30], [17, 21], [17, 14], [17, 8]], [[17, 8], [24, 7], [31, 7], [40, 8]], [[40, 8], [47, 6]],
+      [[40, 8], [39, 17], [39, 25]], [[39, 17], [52, 17]], [[17, 21], [7, 18], [6, 6]], [[52, 17], [53, 27], [41, 30]],
+    ],
+    sea: [[17, 31], [13, 36]],
+    lava: [[21, 37, 1.1], [14, 39.4, 0.8], [19, 40, 0.6]],
+  },
+  Johto: {
+    mainland: [[7, 3], [18, 1], [32, 2], [46, 1], [58, 4], [61, 12], [60, 22], [59, 31], [52, 34], [44, 34], [40, 39],
+      [30, 40], [22, 36], [19, 30], [16, 27], [9, 25], [5, 20], [3, 10]],
+    island: { x: 7.5, y: 35, rx: 6, ry: 3.8 }, // Cianwood
+    towns: {
+      'New Bark': [53, 29], Cherrygrove: [40, 24], Violet: [39, 16], Azalea: [32, 35], Goldenrod: [21, 25],
+      Ecruteak: [19, 10], Olivine: [15, 20], Cianwood: [7, 35], Mahogany: [34, 11], Blackthorn: [53, 12],
+    },
+    roads: [
+      [[53, 29], [46, 28], [40, 24], [39, 16]], [[39, 16], [42, 24], [38, 31], [32, 35]], [[32, 35], [27, 31], [21, 25]],
+      [[21, 25], [20, 17], [19, 10]], [[19, 10], [15, 20]], [[19, 10], [26, 13], [34, 11]], [[34, 11], [35, 5]],
+      [[34, 11], [45, 9], [53, 12]], [[53, 12], [55, 20]],
+    ],
+    sea: [[14, 21], [8, 33]],
+    lava: [],
+  },
 };
-const ROADS = [
-  [[17, 30], [17, 21], [17, 14], [17, 8]], [[17, 8], [24, 7], [31, 7], [40, 8]], [[40, 8], [47, 6]],
-  [[40, 8], [39, 17], [39, 25]], [[39, 17], [52, 17]], [[17, 21], [7, 18], [6, 6]], [[52, 17], [53, 27], [41, 30]],
-];
 
 // How each kind of country is painted: ground squares, things growing on it and a colour wash.
 const REGIONS = {
@@ -31,6 +52,7 @@ const REGIONS = {
   tower: { ground: [1], wash: '#a266d8', props: [{ rows: [[236]], gap: 3.4 }, { rows: [[14, 15], [30, 31], [38, 39]], gap: 6 }] },
   volcano: { set: 'mt_ember', ground: [641], wash: '#e0562c', props: [{ set: 'mt_ember', rows: [[648, 649, 650], [656, 657, 658]], gap: 4 }] },
   plateau: { ground: [220], wash: '#e8904a', props: [{ rows: [[104, 105], [120, 121]], gap: 3.2 }, { rows: [[183]], gap: 5 }] },
+  ice: { set: 'cave', ground: [641], wash: '#7fd6f2', props: [{ set: 'cave', rows: [[648, 649, 650], [656, 657, 658]], gap: 3.4 }] },
 };
 
 function inPolygon(x, y, points) {
@@ -43,14 +65,14 @@ function inPolygon(x, y, points) {
   return inside;
 }
 
-const onIsland = (x, y) => ((x - ISLAND.x) / ISLAND.rx) ** 2 + ((y - ISLAND.y) / ISLAND.ry) ** 2 <= 1;
-const isLand = (x, y) => onIsland(x, y) || inPolygon(x, y, MAINLAND);
+const cached = new Map();
 
-let cached = null;
-
-// Returns the map as a data URL. `areas` are the big zones with their `map` spot and `look`.
-export function drawKantoMap(areas) {
-  if (cached) return cached;
+// Returns a region's map as a data URL. `areas` are its big zones with their `map` spot and `look`.
+export function drawWorldMap(region, areas) {
+  if (cached.has(region)) return cached.get(region);
+  const { mainland: coast, island, towns, roads, sea, lava } = MAPS[region] ?? MAPS.Kanto;
+  const onIsland = (x, y) => ((x - island.x) / island.rx) ** 2 + ((y - island.y) / island.ry) ** 2 <= 1;
+  const isLand = (x, y) => onIsland(x, y) || inPolygon(x, y, coast);
   let seed = 97;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const canvas = document.createElement('canvas');
@@ -61,7 +83,7 @@ export function drawKantoMap(areas) {
   const islander = areas.find((a) => onIsland(...a.map));
   const mainland = areas.filter((a) => a !== islander);
   const owner = (x, y) => {
-    if (onIsland(x, y)) return islander;
+    if (onIsland(x, y) && islander) return islander;
     // A little wobble keeps the borders from being ruler straight.
     const wx = x + Math.sin(y * 0.9) * 0.9;
     const wy = y + Math.sin(x * 0.7) * 0.9;
@@ -75,10 +97,10 @@ export function drawKantoMap(areas) {
       ctx.drawImage(square(299), x * SIZE, y * SIZE);
       if (!isLand(x + 0.5, y + 0.5)) continue;
       const area = owner(x + 0.5, y + 0.5);
-      const region = REGIONS[area?.look] ?? REGIONS.route;
+      const country = REGIONS[area?.look] ?? REGIONS.route;
       land.set(`${x},${y}`, area);
-      const ground = random() < 0.85 ? region.ground[0] : region.ground[Math.floor(random() * region.ground.length)];
-      ctx.drawImage(square(ground, region.set), x * SIZE, y * SIZE);
+      const ground = random() < 0.85 ? country.ground[0] : country.ground[Math.floor(random() * country.ground.length)];
+      ctx.drawImage(square(ground, country.set), x * SIZE, y * SIZE);
     }
   }
 
@@ -118,35 +140,35 @@ export function drawKantoMap(areas) {
   for (const [width, color] of [[10, '#8a6a3c'], [6, '#f6dfa0']]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
-    for (const road of ROADS) {
+    for (const road of roads) {
       ctx.beginPath();
       road.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * SIZE, y * SIZE));
       ctx.stroke();
     }
   }
-  // Seafoam route out to Cinnabar
+  // the sea route out to the island
   ctx.strokeStyle = '#ffffffb0';
   ctx.lineWidth = 3;
   ctx.setLineDash([7, 7]);
   ctx.beginPath();
-  ctx.moveTo(17 * SIZE, 31 * SIZE);
-  ctx.lineTo(13 * SIZE, 36 * SIZE);
+  ctx.moveTo(sea[0][0] * SIZE, sea[0][1] * SIZE);
+  ctx.lineTo(sea[1][0] * SIZE, sea[1][1] * SIZE);
   ctx.stroke();
   ctx.setLineDash([]);
 
   // trees, rocks and posts, clear of roads, towns and the zone markers
-  const nearRoad = (x, y) => ROADS.some((road) => road.slice(1).some(([bx, by], i) => {
+  const nearRoad = (x, y) => roads.some((road) => road.slice(1).some(([bx, by], i) => {
     const [ax, ay] = road[i];
     const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
     return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) < 1.1;
   }));
   const busy = (x, y) => nearRoad(x, y) || areas.some((a) => Math.hypot(a.map[0] - x, a.map[1] - y) < 3.2)
-    || Object.values(TOWNS).some(([tx, ty]) => Math.hypot(tx - x, ty - y) < 1.8);
+    || Object.values(towns).some(([tx, ty]) => Math.hypot(tx - x, ty - y) < 1.8);
   const things = [];
   for (const area of areas) {
-    const region = REGIONS[area.look] ?? REGIONS.route;
-    region.props.forEach((prop, p) => {
-      const art = cutOut(stamp(prop.rows, prop.set), [prop.set ? region.ground[0] : 1, ...(prop.set ? [] : [220])], prop.set);
+    const country = REGIONS[area.look] ?? REGIONS.route;
+    country.props.forEach((prop, p) => {
+      const art = cutOut(stamp(prop.rows, prop.set), [prop.set ? country.ground[0] : 1, ...(prop.set ? [] : [220])], prop.set);
       for (let y = 1; y < MAP_HEIGHT - 1; y += prop.gap) {
         for (let x = 1; x < MAP_WIDTH - 1; x += prop.gap) {
           const px = x + random() * prop.gap * 0.6 + p;
@@ -163,9 +185,9 @@ export function drawKantoMap(areas) {
   things.sort((a, b) => a.y - b.y); // nearer things overlap farther ones
   for (const { art, x, y } of things) ctx.drawImage(art, Math.round(x * SIZE - art.width / 2), Math.round(y * SIZE - art.height * 0.85));
 
-  // lava pools on Cinnabar
+  // lava pools (Cinnabar)
   ctx.fillStyle = '#ff7a1a';
-  for (const [x, y, r] of [[21, 37, 1.1], [14, 39.4, 0.8], [19, 40, 0.6]]) {
+  for (const [x, y, r] of lava) {
     ctx.beginPath(); ctx.ellipse(x * SIZE, y * SIZE, r * SIZE, r * SIZE * 0.55, 0, 0, Math.PI * 2); ctx.fill();
   }
 
@@ -173,7 +195,7 @@ export function drawKantoMap(areas) {
   ctx.font = '700 15px "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.lineWidth = 4;
-  for (const [name, [x, y]] of Object.entries(TOWNS)) {
+  for (const [name, [x, y]] of Object.entries(towns)) {
     ctx.fillStyle = '#d8302f';
     ctx.fillRect(x * SIZE - 4, y * SIZE - 4, 8, 8);
     ctx.strokeStyle = '#2a1c10';
@@ -182,8 +204,9 @@ export function drawKantoMap(areas) {
     ctx.fillText(name, x * SIZE, y * SIZE + 19);
   }
 
-  cached = canvas.toDataURL();
-  return cached;
+  const url = canvas.toDataURL();
+  cached.set(region, url);
+  return url;
 }
 
 // ---- pictures for the markers and for a big zone's own map ------------------

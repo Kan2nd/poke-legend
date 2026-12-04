@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#e6c27a',
-  evolvesTo: { unit: 'sandslash', level: 8 },
+  evolvesTo: { unit: 'sandslash', level: 22 },
   hp: 371,
   speed: 2.73,
   power: 0.86, // attack and healing multiplier

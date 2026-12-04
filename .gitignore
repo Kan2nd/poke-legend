@@ -10,3 +10,6 @@ save/
 .claude/
 
 *.log
+
+# pictures rendered while checking maps
+previews/

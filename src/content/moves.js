@@ -9,8 +9,10 @@
 //   cooldown  seconds to recharge
 //   status    optional { id: burn|poison|paralysis|freeze|sleep|slow, seconds, chance }
 //   drain     optional share of the damage that heals the user
+//   friendly  true: an area move that also hits your own side inside its radius (the user is safe).
+//             Walk friends out of the area first, or use it when only foes are near.
 //   motion    how the user's body moves, from motions.js
-//   icon      an effect from fx.js, shown on the move buttons (iconAt picks the frame, 0 to 1)
+//   icon      an effect from fx.js; the buttons show the type's symbol (symbols.js), not this
 //   fx        how it looks, built from the effects in fx.js (plus the still pictures
 //             "bolt" and "stinger"). Any mix of:
 //               travel  thrown from the user: { a, n, s, speed, arc, spin, gap, aim, tint, trail }
@@ -22,6 +24,10 @@
 //               rain    onto every friend: { a, n, s }
 //               shake   true to shake the screen
 
+import { LOOKS } from './looks.js';
+import { GAME_MOVES } from './gameMoves.js';
+import { SPECIAL_MOVES } from './baseStats.js';
+
 const status = (id, seconds, chance = 1) => ({ id, seconds, chance });
 // one burst of an effect
 const b = (a, s = 0.8, more = {}) => ({ a, s, ...more });
@@ -30,19 +36,19 @@ export const MOVES = {
   // ---- basic attacks ----------------------------------------------------
   tackle: { name: 'Tackle', type: 'normal', kind: 'hit', motion: 'charge', power: 14, range: 0.5, cooldown: 1.3, icon: 'impact', iconAt: 0.9, info: 'Body hit',
     fx: { hit: [b('impact', 0.7), b('puff', 0.9, { y: -0.5 })] } },
-  scratch: { name: 'Scratch', type: 'normal', kind: 'hit', motion: 'lunge', power: 18, range: 0.5, cooldown: 1.0, icon: 'scratch', info: 'Claw swipe',
+  scratch: { name: 'Scratch', type: 'normal', kind: 'hit', motion: 'swipe', power: 18, range: 0.5, cooldown: 1.0, icon: 'scratch', info: 'Claw swipe',
     fx: { hit: [b('scratch', 1.2), b('scratch', 1.2, { x: 0.5, at: 0.07 }), b('impact', 0.5, { at: 0.1 })] } },
   swift: { name: 'Swift', type: 'normal', kind: 'shot', motion: 'recoil', power: 12, range: 4.5, cooldown: 1.1, icon: 'star', info: 'Star volley',
     fx: { travel: { a: 'star', n: 3, s: 1.3, speed: 13, arc: 0.5, spin: 9 }, hit: [b('starBurst', 0.55)] } },
   echoedVoice: { name: 'Echoed Voice', type: 'normal', kind: 'shot', motion: 'hop', power: 10, range: 4.5, cooldown: 1.4, icon: 'ring', iconAt: 0.5, info: 'Sound rings',
     fx: { travel: { a: 'ring', n: 3, s: 0.7, speed: 10, gap: 0.11, tint: '#ffc8e6' }, hit: [b('ring', 1.1, { tint: '#ffc8e6' })] } },
-  vineWhip: { name: 'Vine Whip', type: 'grass', kind: 'hit', motion: 'lunge', power: 17, range: 2.0, cooldown: 1.2, icon: 'leaf', iconAt: 0, info: 'Long lash',
+  vineWhip: { name: 'Vine Whip', type: 'grass', kind: 'hit', motion: 'lash', power: 17, range: 2.0, cooldown: 1.2, icon: 'leaf', iconAt: 0, info: 'Long lash',
     fx: { hit: [b('leaf', 1.5), b('slash', 0.8, { tint: '#8dff6a' }), b('impact', 0.5, { at: 0.12 })] } },
   hexBolt: { name: 'Astonish', type: 'ghost', kind: 'shot', motion: 'recoil', power: 15, range: 4.5, cooldown: 1.2, icon: 'shadowBall', info: 'Dark puff',
     fx: { travel: { a: 'shadowBall', n: 1, s: 0.8, speed: 11 }, hit: [b('shadowHit', 0.9)] } },
-  forcePalm: { name: 'Force Palm', type: 'fighting', kind: 'hit', motion: 'lunge', power: 19, range: 0.5, cooldown: 1.1, icon: 'palm', iconAt: 0.9, info: 'Palm strike', status: status('paralysis', 3, 0.15),
+  forcePalm: { name: 'Force Palm', type: 'fighting', kind: 'hit', motion: 'punch', power: 19, range: 0.5, cooldown: 1.1, icon: 'palm', iconAt: 0.9, info: 'Palm strike', status: status('paralysis', 3, 0.15),
     fx: { hit: [b('palm', 0.7), b('impact', 0.7, { at: 0.08 })] } },
-  karateChop: { name: 'Karate Chop', type: 'fighting', kind: 'hit', motion: 'jump', power: 21, range: 0.5, cooldown: 1.2, icon: 'chop', info: 'Sharp chop',
+  karateChop: { name: 'Karate Chop', type: 'fighting', kind: 'hit', motion: 'chop', power: 21, range: 0.5, cooldown: 1.2, icon: 'chop', info: 'Sharp chop',
     fx: { hit: [b('chop', 0.85), b('impact', 0.7, { at: 0.18 })] } },
   confusion: { name: 'Confusion', type: 'psychic', kind: 'shot', motion: 'hop', power: 14, range: 4.5, cooldown: 1.3, icon: 'psyHit', iconAt: 0.12, info: 'Mind pulse',
     fx: { travel: { a: 'ring', n: 3, s: 0.8, speed: 11, tint: '#ff8fd0' }, hit: [b('psyHit', 0.65, { time: 0.45 })] } },
@@ -54,7 +60,7 @@ export const MOVES = {
     fx: { hit: [b('lick', 1.1, { time: 0.4, tint: '#ff6a9a' }), b('shadowHit', 0.7, { at: 0.2 })] } },
 
   // ---- Squirtle line ------------------------------------------------------
-  bite: { name: 'Bite', type: 'dark', kind: 'hit', motion: 'charge', power: 55, range: 0.6, cooldown: 5, icon: 'bite', info: 'Heavy chomp',
+  bite: { name: 'Bite', type: 'dark', kind: 'hit', motion: 'chomp', power: 55, range: 0.6, cooldown: 5, icon: 'bite', info: 'Heavy chomp',
     fx: { hit: [b('bite', 0.75, { time: 0.4 }), b('bigImpact', 0.6, { at: 0.25 })], shake: true } },
   waterGun: { name: 'Water Gun', type: 'water', kind: 'shot', motion: 'recoil', power: 30, range: 6, cooldown: 6, icon: 'waterBall', iconAt: 0.25, info: 'Water jet',
     fx: { travel: { a: 'waterDrop', n: 14, s: 1.15, speed: 13, gap: 0.028, trail: 'waterBall' }, hit: [b('splash', 1.1, { time: 0.4 }), b('aquaSplash', 1.6, { at: 0.12, time: 0.5 }), b('waveRing', 0.9, { at: 0.1 })] } },
@@ -66,7 +72,7 @@ export const MOVES = {
     fx: { travel: { a: 'ember', n: 3, s: 1.5, speed: 10, arc: 0.8 }, hit: [b('fireBurst', 0.7, { time: 0.45 }), b('ember', 1.4, { n: 3, spread: 1.2, at: 0.1 })] } },
   flamethrower: { name: 'Flamethrower', type: 'fire', kind: 'line', motion: 'brace', power: 60, range: 5.5, width: 1.0, cooldown: 10, icon: 'flame', iconAt: 0.12, info: 'Burns a line', status: status('burn', 4, 0.3),
     fx: { travel: { a: 'flame', n: 24, s: 0.9, speed: 11, gap: 0.025, wob: 1.1 }, hit: [b('fireBurst', 0.9, { time: 0.45 })], shake: true } },
-  dragonClaw: { name: 'Dragon Claw', type: 'dragon', kind: 'hit', motion: 'jump', power: 70, range: 0.7, cooldown: 7, icon: 'fireSlash', iconAt: 0.7, info: 'Huge slash',
+  dragonClaw: { name: 'Dragon Claw', type: 'dragon', kind: 'hit', motion: 'swipe', power: 70, range: 0.7, cooldown: 7, icon: 'fireSlash', iconAt: 0.7, info: 'Huge slash',
     fx: { hit: [b('dragonRings', 1.1, { tint: '#a07bff', time: 0.5 }), b('fireSlash', 1.2, { tint: '#b99bff' }), b('scratch', 2, { at: 0.12, tint: '#b99bff' }), b('bigImpact', 0.7, { at: 0.2 })], shake: true } },
 
   // ---- Pikachu line ----------------------------------------------------------
@@ -108,11 +114,11 @@ export const MOVES = {
     fx: { travel: { a: 'aura', n: 1, s: 0.8, speed: 12 }, hit: [b('waveRing', 1.2), b('bigImpact', 0.7)], shake: true } },
   closeCombat: { name: 'Close Combat', type: 'fighting', kind: 'hit', motion: 'flurry', power: 90, range: 0.6, cooldown: 11, icon: 'flurry', info: 'Flurry of blows',
     fx: { hit: [b('flurry', 0.9, { time: 0.6 }), b('impact', 0.7, { n: 5, spread: 1.4, at: 0.1 }), b('bigImpact', 0.9, { at: 0.5 })], shake: true } },
-  metalClaw: { name: 'Metal Claw', type: 'steel', kind: 'hit', motion: 'lunge', power: 45, range: 0.6, cooldown: 5, icon: 'metalClaw', info: 'Steel claws',
+  metalClaw: { name: 'Metal Claw', type: 'steel', kind: 'hit', motion: 'swipe', power: 45, range: 0.6, cooldown: 5, icon: 'metalClaw', info: 'Steel claws',
     fx: { hit: [b('metalClaw', 1.2, { time: 0.45 }), b('flash', 1.2, { at: 0.2 })] } },
 
   // ---- Machop line -------------------------------------------------------------------
-  dynamicPunch: { name: 'Dynamic Punch', type: 'fighting', kind: 'hit', motion: 'jump', power: 85, range: 0.6, cooldown: 9, icon: 'dizzy', info: 'Slows the target', status: status('slow', 4),
+  dynamicPunch: { name: 'Dynamic Punch', type: 'fighting', kind: 'hit', motion: 'punch', power: 85, range: 0.6, cooldown: 9, icon: 'dizzy', info: 'Slows the target', status: status('slow', 4),
     fx: { hit: [b('bigImpact', 1.1, { time: 0.5 }), b('dizzy', 0.8, { at: 0.1, time: 0.6 })], shake: true } },
   bulkUp: { name: 'Bulk Up', type: 'fighting', kind: 'boost', motion: 'hop', power: 0, range: 0, cooldown: 16, duration: 8, icon: 'dragonRings', info: 'Hits harder',
     fx: { aura: { a: 'dragonRings', s: 0.9, tint: '#ff9a4a' }, hit: [b('fireBurst', 0.7)] } },
@@ -128,7 +134,7 @@ export const MOVES = {
   // ---- Lapras and Snorlax -----------------------------------------------------------
   iceBeam: { name: 'Ice Beam', type: 'ice', kind: 'line', motion: 'brace', power: 55, range: 6, width: 0.8, cooldown: 9, icon: 'iceChunk', iconAt: 0, info: 'Freezes a line', status: status('freeze', 2.5, 0.35),
     fx: { travel: { a: 'iceChunk', n: 22, s: 1.4, speed: 15, gap: 0.022, trail: 'iceBurst' }, hit: [b('iceBurst', 1, { time: 0.55 }), b('bubble', 1.8, { tint: '#d8f6ff' })] } },
-  surf: { name: 'Surf', type: 'water', kind: 'nova', motion: 'spin', power: 52, range: 0, radius: 3.0, cooldown: 11, icon: 'aquaSplash', iconAt: 0.25, info: 'Waves all around',
+  surf: { friendly: true, name: 'Surf', type: 'water', kind: 'nova', motion: 'wave', power: 52, range: 0, radius: 3.0, cooldown: 11, icon: 'aquaSplash', iconAt: 0.25, info: 'Waves all around',
     fx: { ring: [b('aquaSplash', 1.6, { n: 10, time: 0.6 }), b('splash', 1.3, { n: 12, at: 0.14 }), b('waterBall', 1, { n: 8, at: 0.08 })], hit: [b('waveRing', 2.2, { time: 0.5 })], shake: true } },
 
   bodySlam: { name: 'Body Slam', type: 'normal', kind: 'hit', motion: 'slam', power: 80, range: 1.6, cooldown: 8, icon: 'bigImpact', iconAt: 0.2, info: 'Leaps and crashes down', status: status('paralysis', 3, 0.3),
@@ -137,7 +143,7 @@ export const MOVES = {
   // ---- flying -------------------------------------------------------------------------
   gust: { name: 'Gust', type: 'flying', kind: 'shot', motion: 'flap', power: 18, range: 4.5, cooldown: 6, icon: 'gustRing', iconAt: 0.6, info: 'Wind blades',
     fx: { travel: { a: 'windBlade', n: 4, s: 1.4, speed: 11, arc: 0.5 }, hit: [b('gust', 0.9, { time: 0.7 }), b('gustRing', 1.1, { at: 0.1 }), b('feather', 0.8, { n: 3, spread: 1.4, fall: 0.8, time: 0.7 })] } },
-  peck: { name: 'Peck', type: 'flying', kind: 'hit', motion: 'charge', power: 12, range: 0.5, cooldown: 1.4, icon: 'impact', iconAt: 0.9, info: 'Sharp beak',
+  peck: { name: 'Peck', type: 'flying', kind: 'hit', motion: 'peck', power: 12, range: 0.5, cooldown: 1.4, icon: 'impact', iconAt: 0.9, info: 'Sharp beak',
     fx: { hit: [b('airSlash', 0.9), b('impact', 0.6, { at: 0.1 }), b('feather', 0.7, { n: 2, spread: 1, fall: 0.7, time: 0.5 })] } },
   hurricane: { name: 'Hurricane', type: 'flying', kind: 'warned', motion: 'flap', power: 26, range: 99, radius: 1.4, delay: 1.5, cooldown: 11, everyone: true, enraged: true, icon: 'gust', info: 'Whirlwinds on everyone',
     fx: { hit: [b('gust', 1.6, { time: 1.0 }), b('gustRing', 1.7, { n: 2, spread: 0.5, at: 0.15 })], area: [b('feather', 0.9, { n: 5, fall: 1, time: 0.9 }), b('windBlade', 1.2, { n: 4, at: 0.1 })], shake: true } },
@@ -150,19 +156,19 @@ export const MOVES = {
     status: status('paralysis', 3, 0.3), fx: { hit: [b('bolt', 1.2, { n: 3, spread: 1, time: 0.3 }), b('discharge', 1, { at: 0.1 })], area: [b('spark', 0.8, { n: 4 })], shake: true } },
 
   // ---- basic attacks by type ------------------------------------------------
-  fireFang: { name: 'Fire Fang', type: 'fire', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'fireBurst', info: 'Close attack', fx: { hit: [b('fireBurst', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  aquaTail: { name: 'Aqua Tail', type: 'water', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'splash', info: 'Close attack', fx: { hit: [b('splash', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  sparkTouch: { name: 'Spark', type: 'electric', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'spark', info: 'Close attack', fx: { hit: [b('spark', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  iceFang: { name: 'Ice Fang', type: 'ice', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'iceBurst', info: 'Close attack', fx: { hit: [b('iceBurst', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  mudSlap: { name: 'Mud-Slap', type: 'ground', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'rockSmash', info: 'Close attack', fx: { hit: [b('rockSmash', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  rockSmash: { name: 'Rock Smash', type: 'rock', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'rockSmash', info: 'Close attack', fx: { hit: [b('rockSmash', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  zenHeadbutt: { name: 'Zen Headbutt', type: 'psychic', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'psyHit', info: 'Close attack', fx: { hit: [b('psyHit', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  dragonTail: { name: 'Dragon Tail', type: 'dragon', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'dragonRings', info: 'Close attack', fx: { hit: [b('dragonRings', 0.6, { time: 0.35, tint: '#a890ff' }), b('impact', 0.5, { at: 0.08 })] } },
-  feint: { name: 'Bite', type: 'dark', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'bite', info: 'Close attack', fx: { hit: [b('bite', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  steelWing: { name: 'Steel Wing', type: 'steel', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'slash', info: 'Close attack', fx: { hit: [b('slash', 0.6, { time: 0.35, tint: '#dfeaff' }), b('impact', 0.5, { at: 0.08 })] } },
-  playRough: { name: 'Play Rough', type: 'fairy', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'starBurst', info: 'Close attack', fx: { hit: [b('starBurst', 0.6, { time: 0.35, tint: '#ffb8e0' }), b('impact', 0.5, { at: 0.08 })] } },
-  poisonTouch: { name: 'Poison Jab', type: 'poison', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'poisonBurst', info: 'Close attack', fx: { hit: [b('poisonBurst', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
-  bugBite: { name: 'Bug Bite', type: 'bug', kind: 'hit', motion: 'lunge', power: 15, range: 0.5, cooldown: 1.2, icon: 'chop', info: 'Close attack', fx: { hit: [b('chop', 0.6, { time: 0.35, tint: '#c8ff6a' }), b('impact', 0.5, { at: 0.08 })] } },
+  fireFang: { name: 'Fire Fang', type: 'fire', kind: 'hit', motion: 'chomp', power: 15, range: 0.5, cooldown: 1.2, icon: 'fireBurst', info: 'Close attack', fx: { hit: [b('fireBurst', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  aquaTail: { name: 'Aqua Tail', type: 'water', kind: 'hit', motion: 'tail', power: 15, range: 0.5, cooldown: 1.2, icon: 'splash', info: 'Close attack', fx: { hit: [b('splash', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  sparkTouch: { name: 'Spark', type: 'electric', kind: 'hit', motion: 'charge', power: 15, range: 0.5, cooldown: 1.2, icon: 'spark', info: 'Close attack', fx: { hit: [b('spark', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  iceFang: { name: 'Ice Fang', type: 'ice', kind: 'hit', motion: 'chomp', power: 15, range: 0.5, cooldown: 1.2, icon: 'iceBurst', info: 'Close attack', fx: { hit: [b('iceBurst', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  mudSlap: { name: 'Mud-Slap', type: 'ground', kind: 'hit', motion: 'swipe', power: 15, range: 0.5, cooldown: 1.2, icon: 'rockSmash', info: 'Close attack', fx: { hit: [b('rockSmash', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  rockSmash: { name: 'Rock Smash', type: 'rock', kind: 'hit', motion: 'punch', power: 15, range: 0.5, cooldown: 1.2, icon: 'rockSmash', info: 'Close attack', fx: { hit: [b('rockSmash', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  zenHeadbutt: { name: 'Zen Headbutt', type: 'psychic', kind: 'hit', motion: 'charge', power: 15, range: 0.5, cooldown: 1.2, icon: 'psyHit', info: 'Close attack', fx: { hit: [b('psyHit', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  dragonTail: { name: 'Dragon Tail', type: 'dragon', kind: 'hit', motion: 'tail', power: 15, range: 0.5, cooldown: 1.2, icon: 'dragonRings', info: 'Close attack', fx: { hit: [b('dragonRings', 0.6, { time: 0.35, tint: '#a890ff' }), b('impact', 0.5, { at: 0.08 })] } },
+  feint: { name: 'Bite', type: 'dark', kind: 'hit', motion: 'chomp', power: 15, range: 0.5, cooldown: 1.2, icon: 'bite', info: 'Close attack', fx: { hit: [b('bite', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  steelWing: { name: 'Steel Wing', type: 'steel', kind: 'hit', motion: 'dive', power: 15, range: 0.5, cooldown: 1.2, icon: 'slash', info: 'Close attack', fx: { hit: [b('slash', 0.6, { time: 0.35, tint: '#dfeaff' }), b('impact', 0.5, { at: 0.08 })] } },
+  playRough: { name: 'Play Rough', type: 'fairy', kind: 'hit', motion: 'flurry', power: 15, range: 0.5, cooldown: 1.2, icon: 'starBurst', info: 'Close attack', fx: { hit: [b('starBurst', 0.6, { time: 0.35, tint: '#ffb8e0' }), b('impact', 0.5, { at: 0.08 })] } },
+  poisonTouch: { name: 'Poison Jab', type: 'poison', kind: 'hit', motion: 'punch', power: 15, range: 0.5, cooldown: 1.2, icon: 'poisonBurst', info: 'Close attack', fx: { hit: [b('poisonBurst', 0.6, { time: 0.35 }), b('impact', 0.5, { at: 0.08 })] } },
+  bugBite: { name: 'Bug Bite', type: 'bug', kind: 'hit', motion: 'chomp', power: 15, range: 0.5, cooldown: 1.2, icon: 'chop', info: 'Close attack', fx: { hit: [b('chop', 0.6, { time: 0.35, tint: '#c8ff6a' }), b('impact', 0.5, { at: 0.08 })] } },
   fireShot: { name: 'Ember Shot', type: 'fire', kind: 'shot', motion: 'recoil', power: 13, range: 4.5, cooldown: 1.3, icon: 'ember', info: 'Ranged attack', fx: { travel: { a: 'ember', n: 2, s: 1.2, speed: 12 }, hit: [b('impact', 0.65)] } },
   bubble: { name: 'Bubble', type: 'water', kind: 'shot', motion: 'recoil', power: 13, range: 4.5, cooldown: 1.3, icon: 'bubble', info: 'Ranged attack', fx: { travel: { a: 'bubble', n: 2, s: 1.1, speed: 12 }, hit: [b('impact', 0.65)] } },
   sparkShot: { name: 'Thunder Spark', type: 'electric', kind: 'shot', motion: 'recoil', power: 13, range: 4.5, cooldown: 1.3, icon: 'spark', info: 'Ranged attack', fx: { travel: { a: 'spark', n: 2, s: 0.5, speed: 12 }, hit: [b('impact', 0.65)] } },
@@ -179,15 +185,15 @@ export const MOVES = {
 
   // ---- more skills ----------------------------------------------------------
   mudBomb: { name: 'Mud Bomb', type: 'ground', kind: 'blast', motion: 'toss', power: 48, range: 5.5, radius: 1.5, cooldown: 7, icon: 'sludge', info: 'Blasts an area', fx: { travel: { a: 'sludge', n: 1, s: 1.6, speed: 9, arc: 1.8, tint: '#d8a868' }, hit: [b('rockSmash', 1.1)], area: [b('smoke', 0.9, { n: 4, tint: '#e0c090' })], shake: true } },
-  earthquake: { name: 'Earthquake', type: 'ground', kind: 'nova', motion: 'stomp', power: 55, range: 0, radius: 3.2, cooldown: 12, icon: 'rockBits', iconAt: 0, info: 'Shakes everything near', fx: { ring: [b('rockSmash', 1.2, { n: 10, time: 0.55 }), b('smoke', 1.1, { n: 8, at: 0.1 })], hit: [b('waveRing', 2.2, { tint: '#e0b070' })], shake: true } },
-  dig: { name: 'Dig', type: 'ground', kind: 'hit', motion: 'slam', power: 70, range: 1.4, cooldown: 8, icon: 'rockSmash', info: 'Leaps down hard', fx: { hit: [b('rockSmash', 1.4), b('smoke', 1.6, { y: -0.6 })], area: [b('rockBits', 1.4, { n: 5, fall: -1.2, time: 0.5 })], shake: true } },
+  earthquake: { friendly: true, name: 'Earthquake', type: 'ground', kind: 'nova', motion: 'stomp', power: 55, range: 0, radius: 3.2, cooldown: 12, icon: 'rockBits', iconAt: 0, info: 'Shakes everything near', fx: { ring: [b('rockSmash', 1.2, { n: 10, time: 0.55 }), b('smoke', 1.1, { n: 8, at: 0.1 })], hit: [b('waveRing', 2.2, { tint: '#e0b070' })], shake: true } },
+  dig: { name: 'Dig', type: 'ground', kind: 'hit', motion: 'burrow', power: 70, range: 1.4, cooldown: 8, icon: 'rockSmash', info: 'Tunnels, pops up', fx: { hit: [b('rockSmash', 1.4), b('smoke', 1.6, { y: -0.6 })], area: [b('rockBits', 1.4, { n: 5, fall: -1.2, time: 0.5 })], shake: true } },
   psybeam: { name: 'Psybeam', type: 'psychic', kind: 'line', motion: 'brace', power: 50, range: 6, width: 0.8, cooldown: 8, icon: 'ring', info: 'Beam through a line', fx: { travel: { a: 'ring', n: 18, s: 0.8, speed: 15, gap: 0.025, tint: '#ff8fd0' }, hit: [b('psyHit', 0.8, { time: 0.45 })] } },
   bugBuzz: { name: 'Bug Buzz', type: 'bug', kind: 'nova', motion: 'spin', power: 45, range: 0, radius: 2.8, cooldown: 11, icon: 'ring', info: 'Buzz all around', fx: { ring: [b('ring', 1, { n: 10, tint: '#c8ff6a' }), b('ring', 0.8, { n: 8, at: 0.12, tint: '#c8ff6a' })], hit: [b('waveRing', 2.2, { tint: '#c8ff6a' })], shake: true } },
   dragonBreath: { name: 'Dragon Breath', type: 'dragon', kind: 'line', motion: 'brace', power: 52, range: 5.5, width: 1.0, cooldown: 9, icon: 'flame', iconAt: 0.12, info: 'Burning dragon air', status: status('paralysis', 3, 0.3), fx: { travel: { a: 'flame', n: 22, s: 0.9, speed: 12, gap: 0.025, wob: 0.9, tint: '#8aa8ff' }, hit: [b('dragonRings', 1.1, { tint: '#8aa8ff' })], shake: true } },
-  poisonJab: { name: 'Poison Fang', type: 'poison', kind: 'hit', motion: 'charge', power: 55, range: 0.6, cooldown: 6, icon: 'poisonBurst', iconAt: 0.35, info: 'Poisonous bite', status: status('poison', 4, 0.6), fx: { hit: [b('bite', 0.6, { tint: '#d68aff', time: 0.35 }), b('poisonBurst', 0.9, { at: 0.2 })] } },
+  poisonJab: { name: 'Poison Fang', type: 'poison', kind: 'hit', motion: 'chomp', power: 55, range: 0.6, cooldown: 6, icon: 'poisonBurst', iconAt: 0.35, info: 'Poisonous bite', status: status('poison', 4, 0.6), fx: { hit: [b('bite', 0.6, { tint: '#d68aff', time: 0.35 }), b('poisonBurst', 0.9, { at: 0.2 })] } },
   powerGem: { name: 'Power Gem', type: 'rock', kind: 'shot', motion: 'recoil', power: 46, range: 6, cooldown: 6, icon: 'flash', iconAt: 0.5, info: 'Gem volley', fx: { travel: { a: 'flash', n: 4, s: 1.3, speed: 13, arc: 0.5, tint: '#ffb0e0' }, hit: [b('rockSmash', 0.9), b('flash', 1.5)] } },
   fireSpin: { name: 'Fire Spin', type: 'fire', kind: 'blast', motion: 'spin', power: 45, range: 5.5, radius: 1.5, cooldown: 8, icon: 'fireBurst', iconAt: 0.15, info: 'Ring of fire', status: status('burn', 4, 0.5), fx: { travel: { a: 'ember', n: 5, s: 1.4, speed: 10, arc: 0.9 }, hit: [b('flame', 1.8, { time: 0.6 })], area: [b('ember', 1.7, { n: 6 })], shake: true } },
-  icePunch: { name: 'Ice Punch', type: 'ice', kind: 'hit', motion: 'jump', power: 60, range: 0.6, cooldown: 6, icon: 'iceBurst', iconAt: 0.2, info: 'Freezing blow', status: status('freeze', 2, 0.3), fx: { hit: [b('iceBurst', 0.9, { time: 0.45 }), b('bubble', 1.6, { tint: '#d8f6ff' })], shake: true } },
+  icePunch: { name: 'Ice Punch', type: 'ice', kind: 'hit', motion: 'punch', power: 60, range: 0.6, cooldown: 6, icon: 'iceBurst', iconAt: 0.2, info: 'Freezing blow', status: status('freeze', 2, 0.3), fx: { hit: [b('iceBurst', 0.9, { time: 0.45 }), b('bubble', 1.6, { tint: '#d8f6ff' })], shake: true } },
   blizzard: { name: 'Blizzard', type: 'ice', kind: 'nova', motion: 'flap', power: 46, range: 0, radius: 3.4, cooldown: 13, icon: 'iceChunk', iconAt: 0, info: 'Freezing storm', status: status('freeze', 2.5, 0.35), fx: { ring: [b('iceBurst', 0.9, { n: 10, time: 0.6 }), b('gustRing', 1.2, { n: 8, at: 0.1 }), b('iceChunk', 1.6, { n: 10, at: 0.05 })], hit: [b('waveRing', 2.4, { tint: '#d8f6ff' })], shake: true } },
   airSlash: { name: 'Air Slash', type: 'flying', kind: 'shot', motion: 'flap', power: 50, range: 6, cooldown: 7, icon: 'windBlade', info: 'Cutting wind', fx: { travel: { a: 'windBlade', n: 3, s: 1.9, speed: 13 }, hit: [b('airSlash', 1.3), b('gustRing', 1.2, { at: 0.1 }), b('starBurst', 0.6, { at: 0.1 })], shake: true } },
   softHeal: { name: 'Soft Heal', type: 'fairy', kind: 'heal', motion: 'hop', power: 30, range: 4.5, cooldown: 1.7, icon: 'healGlow', iconAt: 0.5, info: 'Heals a chosen friend', fx: { travel: { a: 'sparkle', n: 2, s: 1.4, speed: 10, arc: 0.8 }, hit: [b('sparkle', 1.5, { n: 3, spread: 1.1, fall: -0.8 })] } },
@@ -195,23 +201,23 @@ export const MOVES = {
   // ---- wild Pokemon and bosses ------------------------------------------------
   stringShot: { name: 'String Shot', type: 'bug', kind: 'shot', motion: 'recoil', power: 3, range: 4.5, cooldown: 8, icon: 'web', iconAt: 0.5, info: 'Slows', status: status('slow', 3),
     fx: { travel: { a: 'webBall', n: 1, s: 1.1, speed: 8 }, hit: [b('web', 1.2, { time: 1.2 })] } },
-  poisonSting: { name: 'Poison Sting', type: 'poison', kind: 'shot', motion: 'lunge', power: 9, range: 4.5, cooldown: 2.6, icon: 'poisonBurst', iconAt: 0.35, info: 'Poisons', status: status('poison', 3, 0.5),
+  poisonSting: { name: 'Poison Sting', type: 'poison', kind: 'shot', motion: 'recoil', power: 9, range: 4.5, cooldown: 2.6, icon: 'poisonBurst', iconAt: 0.35, info: 'Poisons', status: status('poison', 3, 0.5),
     fx: { travel: { a: 'stinger', n: 1, s: 0.8, speed: 11, aim: true }, hit: [b('poisonBurst', 0.65, { time: 0.4 })] } },
-  quickBite: { name: 'Hyper Fang', type: 'normal', kind: 'hit', motion: 'charge', power: 28, range: 0.5, cooldown: 6, icon: 'bite', info: 'Sharp fangs',
+  quickBite: { name: 'Hyper Fang', type: 'normal', kind: 'hit', motion: 'chomp', power: 28, range: 0.5, cooldown: 6, icon: 'bite', info: 'Sharp fangs',
     fx: { hit: [b('bite', 0.55, { time: 0.35 }), b('impact', 0.7, { at: 0.22 })] } },
-  leechLife: { name: 'Leech Life', type: 'bug', kind: 'hit', motion: 'charge', power: 22, range: 0.6, cooldown: 6, drain: 0.5, icon: 'healGlow', info: 'Drains HP',
+  leechLife: { name: 'Leech Life', type: 'bug', kind: 'hit', motion: 'chomp', power: 22, range: 0.6, cooldown: 6, drain: 0.5, icon: 'healGlow', info: 'Drains HP',
     fx: { hit: [b('bite', 0.55, { time: 0.35 }), b('sparkle', 1.4, { n: 4, spread: 1.2, at: 0.2, fall: -0.8 })] } },
   pebbleThrow: { name: 'Rock Throw', type: 'rock', kind: 'shot', motion: 'toss', power: 20, range: 4.5, cooldown: 5, icon: 'rock', iconAt: 0, info: 'Thrown rock',
     fx: { travel: { a: 'rock', n: 1, s: 1.8, speed: 9, arc: 1.4 }, hit: [b('rockSmash', 0.8)] } },
   hex: { name: 'Hex', type: 'ghost', kind: 'shot', motion: 'float', power: 20, range: 4.5, cooldown: 5, icon: 'shadowHit', info: 'Curse',
     fx: { travel: { a: 'shadowBall', n: 3, s: 0.6, speed: 8, arc: 0.8 }, hit: [b('shadowHit', 1, { time: 0.45 })] } },
-  slam: { name: 'Slam', type: 'normal', kind: 'hit', motion: 'slam', power: 42, range: 1.0, cooldown: 2.4, icon: 'bigImpact', iconAt: 0.15, info: 'Heavy hit',
+  slam: { name: 'Slam', type: 'normal', kind: 'hit', motion: 'tail', power: 42, range: 1.0, cooldown: 2.4, icon: 'bigImpact', iconAt: 0.15, info: 'Heavy hit',
     fx: { hit: [b('starBurst', 1.1), b('smoke', 1.4, { y: -0.6 })], shake: true } },
   rockThrow: { name: 'Rock Throw', type: 'rock', kind: 'warned', motion: 'stomp', power: 42, range: 8, radius: 1.5, delay: 1.2, cooldown: 6, icon: 'rockBits', iconAt: 0, info: 'Falling rock',
     fx: { fall: { a: 'rockBits', n: 7, s: 2 }, hit: [b('rockSmash', 1.1)], area: [b('smoke', 1, { n: 3 })], shake: true } },
   rockSlide: { name: 'Rock Slide', type: 'rock', kind: 'warned', motion: 'stomp', power: 36, range: 99, radius: 1.4, delay: 1.5, cooldown: 13, everyone: true, enraged: true, icon: 'rockSmash', info: 'Rocks on everyone',
     fx: { fall: { a: 'rockBits', n: 8, s: 2 }, hit: [b('rockSmash', 1.1)], area: [b('smoke', 1, { n: 3 })], shake: true } },
-  crunch: { name: 'Crunch', type: 'dark', kind: 'hit', motion: 'charge', power: 40, range: 0.9, cooldown: 2.6, icon: 'crunch', info: 'Huge jaws',
+  crunch: { name: 'Crunch', type: 'dark', kind: 'hit', motion: 'chomp', power: 40, range: 0.9, cooldown: 2.6, icon: 'crunch', info: 'Huge jaws',
     fx: { hit: [b('crunch', 1.1, { time: 0.55 }), b('bigImpact', 0.9, { at: 0.4 })], shake: true } },
   hydroPump: { name: 'Hydro Pump', type: 'water', kind: 'line', motion: 'brace', power: 46, range: 6.5, width: 1.1, cooldown: 8, icon: 'hydro', info: 'Water cannon',
     fx: { travel: { a: 'waterBall', n: 28, s: 1.2, speed: 15, gap: 0.016, wob: 0.7, trail: 'waterDrop' }, hit: [b('hydro', 1.8, { time: 0.6, y: 0.8 }), b('aquaSplash', 2.4, { at: 0.2, time: 0.6 }), b('splash', 1.6, { at: 0.3 })], shake: true } },
@@ -228,7 +234,7 @@ export const MOVES = {
     fx: { travel: { a: 'shockWave', n: 1, s: 1.0, speed: 7 }, hit: [b('discharge', 0.9, { time: 0.35 })] } },
   gearShot: { name: 'Gear Shot', type: 'steel', kind: 'shot', motion: 'recoil', power: 14, range: 4.5, cooldown: 1.8, icon: 'metalClaw', info: 'Spinning gear',
     fx: { travel: { a: 'gear', n: 1, s: 1.1, speed: 7, spin: 16 }, hit: [b('metalClaw', 0.9, { time: 0.35 }), b('impact', 0.6, { at: 0.08 })] } },
-  rollout: { name: 'Rollout', type: 'rock', kind: 'hit', motion: 'charge', power: 16, range: 0.5, cooldown: 1.7, icon: 'bigImpact', iconAt: 0.15, info: 'Rolls into you',
+  rollout: { name: 'Rollout', type: 'rock', kind: 'hit', motion: 'roll', power: 16, range: 0.5, cooldown: 1.7, icon: 'bigImpact', iconAt: 0.15, info: 'Rolls into you',
     fx: { hit: [b('bigImpact', 0.7, { time: 0.35 }), b('spark', 0.8, { at: 0.08 })] } },
   ironRam: { name: 'Iron Ram', type: 'steel', kind: 'hit', motion: 'charge', power: 18, range: 0.5, cooldown: 1.8, icon: 'metalClaw', info: 'Steel charge',
     fx: { hit: [b('metalClaw', 1.0, { time: 0.35 }), b('bigImpact', 0.6, { at: 0.1 })] } },
@@ -257,11 +263,11 @@ export const MOVES = {
     fx: { hit: [b('discharge', 1.0, { time: 0.35 }), b('spark', 0.9, { at: 0.05 })] } },
   shockPulse: { name: 'Shock Pulse', type: 'electric', kind: 'warned', at: 'self', motion: 'float', power: 34, range: 2.4, radius: 2.4, delay: 1.2, cooldown: 8, icon: 'shockWave', info: 'Shock all round it', status: status('paralysis', 3, 0.3),
     fx: { ring: [b('spark', 1, { n: 10, time: 0.45 })], hit: [b('waveRing', 2, { tint: '#ffe45a' })], shake: true } },
-  explosion: { name: 'Explosion', type: 'normal', kind: 'warned', at: 'self', motion: 'stomp', power: 62, range: 2.6, radius: 2.6, delay: 1.8, cooldown: 14, icon: 'bigImpact', iconAt: 0.15, info: 'Blows up all round it',
+  explosion: { friendly: true, name: 'Explosion', type: 'normal', kind: 'warned', at: 'self', motion: 'stomp', power: 62, range: 2.6, radius: 2.6, delay: 1.8, cooldown: 14, icon: 'bigImpact', iconAt: 0.15, info: 'Blows up all round it',
     fx: { ring: [b('fireBurst', 1.4, { n: 10, time: 0.5 }), b('smoke', 1.4, { n: 8, at: 0.1 })], hit: [b('bigImpact', 1.6)], shake: true } },
   psyCone: { name: 'Psywave', type: 'psychic', kind: 'warned', shape: 'cone', motion: 'float', power: 38, range: 4.5, length: 4.5, angle: 80, delay: 1.2, cooldown: 8, icon: 'psyHit', iconAt: 0.12, info: 'Cone of mind waves',
     fx: { hit: [b('psyHit', 1.0, { time: 0.4 }), b('ring', 0.8, { at: 0.05, tint: '#ff8fd0' })] } },
-  quake: { name: 'Quake', type: 'ground', kind: 'warned', at: 'self', motion: 'stomp', power: 40, range: 3, radius: 3, delay: 1.5, cooldown: 10, icon: 'rockSmash', info: 'Shakes the ground round it',
+  quake: { friendly: true, name: 'Quake', type: 'ground', kind: 'warned', at: 'self', motion: 'stomp', power: 40, range: 3, radius: 3, delay: 1.5, cooldown: 10, icon: 'rockSmash', info: 'Shakes the ground round it',
     fx: { ring: [b('rockSmash', 1.2, { n: 10, time: 0.5 }), b('smoke', 1.1, { n: 8, at: 0.1 })], hit: [b('waveRing', 2.4, { tint: '#e0b070' })], shake: true } },
   rockFall: { name: 'Rock Fall', type: 'rock', kind: 'warned', motion: 'stomp', power: 40, range: 7, radius: 1.4, delay: 1.3, cooldown: 7, icon: 'rockBits', iconAt: 0, info: 'Rocks drop on a spot',
     fx: { fall: { a: 'rockBits', n: 7, s: 2 }, hit: [b('rockSmash', 1.1)], area: [b('smoke', 1, { n: 3 })], shake: true } },
@@ -295,10 +301,27 @@ export const MOVES = {
     fx: { fall: { a: 'flash', n: 8, s: 1.2 }, hit: [b('starBurst', 1.1), b('flash', 1.3, { at: 0.08 })], shake: true } },
 };
 
+// What each move looks like lives in looks.js and replaces any fx written above.
+for (const [id, fx] of Object.entries(LOOKS)) if (MOVES[id]) MOVES[id].fx = fx;
+
 // Moves that need no enemy to be chosen.
-export const SELF_KINDS = new Set(['guard', 'boost', 'heal', 'healAll', 'nova']);
+// The other moves of the games' learnsets, kept in their own file.
+for (const id in GAME_MOVES) {
+  if (MOVES[id]) throw new Error(`Move "${id}" is defined twice`);
+  MOVES[id] = GAME_MOVES[id];
+}
+
+// Special moves go from Sp. Atk against Sp. Def, the others from Attack against Defense.
+for (const id of SPECIAL_MOVES) if (MOVES[id]) MOVES[id].special = true;
+
+// Moves used without choosing a target.
+export const SELF_KINDS = new Set(['guard', 'boost', 'heal', 'healAll', 'nova', 'self', 'party', 'foes']);
 
 export const isRanged = (moveId) => MOVES[moveId].range > 1.5;
+// 'physical' or 'special' for a move that does damage, else 'status'.
+export const categoryOf = (move) => (move.power > 1 && !['heal', 'healAll'].includes(move.kind) ? (move.special ? 'special' : 'physical') : 'status');
+// " · Physical" or " · Special" for a move that does damage, else nothing.
+export const moveSide = (move) => ({ physical: ' · Physical', special: ' · Special', status: '' })[categoryOf(move)];
 
 // Still pictures, not strips of frames.
 export const STILLS = ['bolt', 'stinger', 'gear', 'laser'];

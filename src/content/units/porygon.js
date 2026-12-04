@@ -6,6 +6,7 @@ export default {
   playable: true,
   rarity: 'epic', // of the egg it hatches from
   color: '#d9d9bc',
+  evolvesTo: { unit: 'porygon2', level: 25 },
   hp: 437,
   speed: 2.73,
   power: 0.9, // attack and healing multiplier

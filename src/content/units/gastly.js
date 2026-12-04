@@ -5,7 +5,7 @@ export default {
   family: 'gastly', // first form; level, items and team use this id
   playable: true,
   rarity: 'rare', // of the egg it hatches from
-  evolvesTo: { unit: 'haunter', level: 5 },
+  evolvesTo: { unit: 'haunter', level: 25 },
   color: '#b08cff',
   hp: 230,
   speed: 3.2,

@@ -2,6 +2,7 @@
 // theme, change its squares and light, and use its name as a level's `look`.
 //
 //   ground   plain squares, the first used most      path    3x3 block, or none
+//   trail    where there is no path block: the colour a road is washed with
 //   tall     tall grass square                       flowers squares and how often
 //   wall     object repeated around the field        props   objects scattered at the layout's spots
 //   water    rectangles [x0, z0, x1, z1] in world units, outside the field
@@ -10,18 +11,24 @@
 //   pools    'water' or 'lava' to put the layouts' pools inside the field
 //   trees    false to leave out the layouts' single trees
 
+import { sheetSquare as at, sheetBlock } from './tilesets.js';
+
 const SAND = [[211, 212, 213], [219, 220, 221], [227, 228, 229]];
 const TREE = [[14, 15], [30, 31], [38, 39]];
-const FOREST_TREE = [[648, 649, 650], [656, 657, 658], [664, 665, 666], [672, 673, 674]];
+const FOREST_TREE = [[648, 649, 650], [656, 657, 658], [664, 665, 666], [672, 673, 674], [675, 676, 677]]; // the last row is trunk and shade
 const CAVE_PATH = [[641, 641, 641], [641, 641, 641], [641, 641, 641]];
-const CAVE_MOUND = [[648, 649, 650], [656, 657, 658]];
-const MOUND = [[104, 105], [120, 121]];
+const CAVE_MOUND = [[648, 649, 650], [656, 657, 658], [664, 665, 666]]; // dome and its rocky foot
+const MOUND = [[104, 105, 106], [112, 113, 114], [120, 121, 122]];
 const BUSH = [[5]];
 const BOULDER = [[183]];
 
 // Things in the field that block the way and can be smashed. hp grows with the level.
 // picture: a FireRed object sprite (see objects.js); its later frames play as it breaks.
 export const BREAKABLES = {
+  portJar: { name: 'Jar', types: ['rock'], hp: 120, radius: 0.5, debris: 'rockBits', picture: 'portJar' },
+  portCrate: { name: 'Crate', types: ['normal'], hp: 150, radius: 0.5, debris: 'rockBits', picture: 'portCrate' },
+  villageRock: { name: 'Rock', types: ['rock'], hp: 140, radius: 0.5, debris: 'rockBits', picture: 'villageRock' },
+  villageBush: { name: 'Shrub', types: ['grass'], hp: 80, radius: 0.45, debris: 'leaf', picture: 'villageBush' },
   rock: { name: 'Rock', types: ['rock'], hp: 140, radius: 0.5, debris: 'rockBits', picture: 'rock' },
   bush: { name: 'Small tree', types: ['grass'], hp: 80, radius: 0.45, debris: 'leaf', picture: 'tree' },
   post: { name: 'Boulder', types: ['rock'], hp: 170, radius: 0.5, debris: 'rockBits', picture: 'boulder' },
@@ -33,6 +40,7 @@ export const GRASS = { damage: 0.8, speed: 0.85 };
 
 export const THEMES = {
   route: {
+    pools: 'water', waterSquare: 299,
     ledgeHeight: 0.85, cliff: ['#f8e8a8', '#d8a050', '#a86a30', '#7a4a20'],
     ground: [1, 8, 9], path: SAND, tall: 13, flowers: [4], flowerRate: 0.025, ledge: [176, 177],
     wall: { rows: TREE }, sign: [[3]],
@@ -40,7 +48,23 @@ export const THEMES = {
     props: [{ rows: BUSH, count: 4, offset: 0 }],
     sky: '#a8dcff', light: '#ffffff',
   },
+  // Serene Village (see tilesets.js): a village style of its own, never mixed with FireRed's.
+  // clean: its pictures are already cut out. tall: a drawn tuft, as the set has none.
+  village: {
+    set: 'serene', clean: true,
+    pools: 'water', waterSquare: at(9, 5),
+    ledgeHeight: 0.85, cliff: ['#d8c4a8', '#9c8474', '#6e5a56', '#473a42'],
+    ground: [at(4, 1), at(4, 0)], tall: 'villageGrass',
+    path: [[at(7, 3), at(7, 3), at(7, 3)], [at(10, 2), at(10, 2), at(10, 2)], [at(10, 2), at(10, 2), at(10, 2)]],
+    flowers: [at(2, 13), at(2, 14)], flowerRate: 0.02, bloom: at(2, 14),
+    planks: [[at(13, 4), at(13, 4), at(13, 4)], [at(13, 4), at(13, 4), at(13, 4)]],
+    wall: { rows: sheetBlock(9, 12, 2, 3) }, sign: [[at(8, 13)]],
+    breakables: [{ kind: 'villageRock', rows: [[at(1, 15)]] }, { kind: 'villageBush', rows: [[at(7, 12)]] }],
+    props: [{ rows: [[at(7, 12)]], count: 4, offset: 0 }, { rows: sheetBlock(0, 16, 2, 2), count: 3, offset: 5 }],
+    sky: '#a8dcff', light: '#ffffff',
+  },
   forest: {
+    pools: 'water', waterSquare: 299,
     ledgeHeight: 1.1, cliff: ['#b8d890', '#8a7048', '#5e4a30', '#3e3020'],
     set: 'viridian_forest', ground: [1, 8, 9], path: SAND, tall: 13, flowers: [4], flowerRate: 0.008,
     wall: { rows: FOREST_TREE, gap: 2.1 },
@@ -49,8 +73,9 @@ export const THEMES = {
     sky: '#2f5a3a', light: '#c4e6b8', power: 1.7, indoor: true,
   },
   cave: {
+    pools: 'water', waterSquare: 299,
     ledgeHeight: 1.3, cliff: ['#b0a8d8', '#7a6fa8', '#564c80', '#3a3260'],
-    set: 'cave', ground: [641], behind: [641], pebbles: [642],
+    set: 'cave', ground: [641], behind: [641], pebbles: [642], trees: false, trail: '#e8d2a448',
     wall: { rows: CAVE_MOUND, gap: 1.5 },
     breakables: [{ kind: 'rock', rows: [[642]] }, { kind: 'rock', rows: [[643]] }],
     props: [{ rows: [[642]], count: 6, offset: 0 }, { rows: [[643]], count: 5, offset: 3 }],
@@ -66,14 +91,20 @@ export const THEMES = {
     sky: '#8fd4ff', light: '#f2fbff',
   },
   harbor: {
-    pools: 'water',
-    ground: [220], behind: [220], water: [[-30, -30, 30, -7.4], [-30, 8.6, 30, 30], [12.4, -30, 30, 30]], waterSquare: 299,
-    breakables: [{ kind: 'post', rows: [[236]] }, { kind: 'rock', rows: BOULDER }],
-    wall: { rows: [[236, 237]], gap: 3, skip: 0.3 },
-    props: [{ rows: [[236]], count: 6, offset: 0 }, { rows: BOULDER, count: 3, offset: 5 }],
-    sky: '#79b8f0', light: '#e8f0ff',
+    // A stone port, after Emerald's Slateport. quay: the water lies this far below the paving, with
+    // a wall down to it and a white edge along the top. Nothing is scattered here: see scenes.js.
+    set: 'em_slateport', quay: { depth: 0.55 },
+    pools: 'water', waterSquare: 368,
+    ground: [514], behind: [1, 514, 528, 529],
+    path: [[529, 529, 529], [529, 529, 529], [529, 529, 529]],
+    planks: [[514, 514, 514], [514, 514, 514]],
+    water: [[-30, 5.33, 30, 30], [9.6, -4.27, 30, 30]],
+    breakables: [{ kind: 'portJar', rows: [[524]] }, { kind: 'portCrate', rows: [[831]] }],
+    wall: { rows: [[14, 15], [198, 199], [22, 23]], gap: 1.1 }, // a whole Slateport tree: crown, middle, trunk
+    sky: '#79b8f0', light: '#f2f6ff',
   },
   tower: {
+    pools: 'water', waterSquare: 299,
     ledgeHeight: 1.0, cliff: ['#d0c0f0', '#8a78b0', '#62528a', '#463a66'],
     ground: [1, 8, 9], path: SAND, flowers: [4], flowerRate: 0.003,
     wall: { rows: TREE, skip: 0.12 }, sign: [[3]], tall: 13,
@@ -83,17 +114,28 @@ export const THEMES = {
   },
   volcano: {
     ledgeHeight: 1.3, cliff: ['#ffb070', '#8a4a30', '#5e2a1a', '#3a1810'], pools: 'lava',
-    set: 'mt_ember', ground: [641], behind: [641], pebbles: [642],
+    set: 'mt_ember', ground: [641], behind: [641], pebbles: [642], trees: false, trail: '#1c080470',
     breakables: [{ kind: 'rock', rows: [[642]] }, { kind: 'rock', rows: [[643]] }],
-    water: [[-30, -30, 30, -6.6], [-30, 7.4, 30, 30], [-30, -30, -12, 30], [12, -30, 30, 30], [-8.4, -6.6, -5, -5.4], [4.6, -6.6, 8.2, -5.4]], waterSquare: 299, waterTint: '#ff5a10',
+    water: [[-30, -30, 30, -6.6], [-30, 7.4, 30, 30], [-30, -30, -12, 30], [12, -30, 30, 30], [-8.4, -6.6, -5, -5.4], [4.6, -6.6, 8.2, -5.4]], waterSquare: 299,
     wall: { rows: CAVE_MOUND, gap: 1.5, skip: 0.15 },
     props: [{ rows: [[642]], count: 6, offset: 1 }, { rows: [[643]], count: 5, offset: 4 }],
     sky: '#3a0d08', light: '#ff9a72', power: 1.75, indoor: true,
   },
+  // the cave under a cold blue light
+  ice: {
+    pools: 'water', waterSquare: 299,
+    ledgeHeight: 1.3, cliff: ['#f0fcff', '#a8d8f0', '#74acd0', '#4a7ea8'],
+    set: 'cave', ground: [641], behind: [641], pebbles: [642], trees: false, trail: '#ffffff58',
+    wall: { rows: CAVE_MOUND, gap: 1.5 },
+    breakables: [{ kind: 'rock', rows: [[642]] }, { kind: 'rock', rows: [[643]] }],
+    props: [{ rows: [[642]], count: 6, offset: 2 }, { rows: [[643]], count: 5, offset: 5 }],
+    sky: '#16304a', light: '#c8f0ff', power: 2.4, indoor: true,
+  },
   plateau: {
+    pools: 'water', waterSquare: 299,
     ledgeHeight: 1.3, cliff: ['#ffe0a0', '#c8884a', '#985a2a', '#6a3a18'],
     ground: [220], behind: [220], path: [[217, 217, 217], [217, 217, 217], [217, 217, 217]],
-    wall: { rows: MOUND, gap: 1.9 },
+    wall: { rows: MOUND, gap: 1.9 }, trees: false,
     breakables: [{ kind: 'rock', rows: BOULDER }],
     props: [{ rows: BOULDER, count: 7, offset: 0 }, { rows: TREE, count: 3, offset: 6 }],
     sky: '#ffcf7a', light: '#ffe8c0',
@@ -131,7 +173,7 @@ const shape = ({ path, patches, ledges, pools, trees, blocks, sign }) => ({
   blocks: blocks.map(([c, r]) => square(c, r)),
 });
 
-const EDGE = [[-8.6, -5.8], [-5.6, -6.1], [-2.4, -5.7], [2.6, -6], [5.8, -5.8], [8.8, -5.5], [-9.6, 4.6], [9.7, 4.4], [-7, 6.6], [-2, 6.9], [3.4, 6.7], [7.6, 6.5]];
+export const EDGE = [[-8.6, -5.8], [-5.6, -6.1], [-2.4, -5.7], [2.6, -6], [5.8, -5.8], [8.8, -5.5], [-9.6, 4.6], [9.7, 4.4], [-7, 6.6], [-2, 6.9], [3.4, 6.7], [7.6, 6.5]];
 
 export const LAYOUTS = [
   // like Route 22: one long ledge with two gaps, grass under it and in the front corner, a pond
@@ -140,17 +182,17 @@ export const LAYOUTS = [
     ledges: [{ c0: -9, c1: 8, front: -4, gaps: [[-2, -1], [5, 5]] }],
     patches: [[-7, -6, -4, -5], [1, -3, 5, -2], [-4, 2, -1, 4]],
     pools: [[2, 2, 4, 4]],
-    trees: [[6, 3], [-8, 4]],
+    trees: [[7, 3], [-8, 3]],
     blocks: [[-3, -3], [1, 3], [6, -1]],
     sign: [-8, -5.9],
   }),
   // like Route 3: high ground on both sides with a gully between, a big patch of grass
   shape({
     path: [[-28, -1.2], [-8, -0.8], [-2, 1.2], [5, 1.6], [12, 0], [28, -0.4]],
-    ledges: [{ c0: -9, c1: -1, front: -3, gaps: [[-4, -3]] }, { c0: 1, c1: 8, front: -5, gaps: [[6, 6]] }],
+    ledges: [{ c0: -9, c1: -1, front: -4, gaps: [[-4, -3]] }, { c0: 1, c1: 8, front: -5, gaps: [[6, 6]] }],
     patches: [[-2, 1, 4, 3], [-8, -6, -6, -4], [2, -6, 5, -6]],
     pools: [[-7, 3, -5, 4]],
-    trees: [[6, 2], [0, -3]],
+    trees: [[7, 2], [-8, 3]],
     blocks: [[0, -2], [-5, -2], [5, -1]],
     sign: null,
   }),
@@ -160,8 +202,8 @@ export const LAYOUTS = [
     ledges: [{ c0: -9, c1: 8, front: -4, gaps: [[-6, -6], [0, 1], [6, 6]] }],
     patches: [[-3, -3, 0, -2], [3, 2, 7, 4], [-8, -6, -7, -5]],
     pools: [[-3, 2, -1, 4]],
-    trees: [[4, -2]],
-    blocks: [[6, -3], [2, 0], [-5, 3]],
+    trees: [[7, -1]],
+    blocks: [[4, -2], [2, 0], [-5, 3]],
     sign: null,
   }),
   // an open arena for bosses: ledges at the back corners, grass between them

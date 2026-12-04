@@ -129,6 +129,9 @@
 .go-btn:active:not(:disabled) { translate: 0 2px; box-shadow: var(--drop-small); }
 .go-btn:disabled { opacity: 0.55; }
 .go-btn small { display: block; font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 800; }
+/* Kanto / Johto switch, on the map's lower left. */
+.regions { position: absolute; left: 1.8cqw; bottom: 1.8cqw; z-index: 4; display: flex; gap: 8px; }
+.regions .wood-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .go-btn.on-map { position: absolute; right: 1.8cqw; bottom: 1.8cqw; z-index: 4; font-size: clamp(16px, 2.9cqw, 28px); min-width: 14cqw; }
 
 /* ---- the Kanto world map ------------------------------------------------- */
@@ -208,3 +211,40 @@
   .pointer, .plaque::after { animation: none !important; }
   .plaque, .sticker, .mate-art { transition: none; }
 }
+
+/* ---- the waves and rewards card on the level path ----------------------------- */
+.brief .preview-btn { align-self: flex-start; padding: 3px 12px; font-size: 12px; }
+.preview { position: absolute; z-index: 8; inset: 58px 10px 10px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; overflow-y: auto; color: var(--ink); background: var(--paper); border: var(--line); border-radius: 18px; box-shadow: 0 0 0 4px #0008, var(--drop); }
+.preview header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.preview h3 { font-family: var(--display); font-size: 18px; }
+.preview .wood-btn.text { box-shadow: var(--drop-small); }
+.places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.places section { padding: 8px; background: var(--paper-2); border: 2px solid var(--ink); border-radius: 12px; }
+.places h4 { margin-bottom: 4px; font-size: 12px; font-weight: 900; text-transform: uppercase; color: var(--ink-soft); }
+.places ol { display: flex; flex-direction: column; gap: 4px; list-style: none; }
+.places li { display: flex; align-items: center; gap: 6px; }
+.places li b { flex: none; width: 46px; font-size: 10px; color: var(--ink-soft); }
+.places li span { display: flex; flex-wrap: wrap; gap: 3px; }
+.mon { position: relative; display: grid; place-items: center; width: 32px; height: 32px; background: #fff; border: 2px solid var(--ink); border-radius: 50%; }
+.mon .face { width: 26px; height: 26px; border-radius: 50%; }
+.mon.big { box-shadow: 0 0 0 2px #4fa8ff; }
+.mon.mini { box-shadow: 0 0 0 3px #e8a010; }
+.mon.boss { box-shadow: 0 0 0 3px var(--red); }
+.mon em { position: absolute; bottom: -8px; padding: 0 4px; font-size: 7px; font-style: normal; font-weight: 900; color: #fff; background: var(--ink); border-radius: 4px; white-space: nowrap; }
+.types-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; }
+.types-line b { margin-right: 4px; }
+.rewards-line { display: grid; gap: 4px; }
+.rewards-line div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 4px 8px; background: var(--paper-2); border-radius: 8px; font-size: 12px; font-weight: 700; }
+.rewards-line dt { width: 52px; color: var(--ink-soft); font-weight: 900; }
+.rewards-line dd { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+@media (max-width: 760px) { .places { grid-template-columns: repeat(2, minmax(0, 1fr)); } .preview { inset: 52px 6px 6px; } }
+/* Dev mode switches, small, in the lower left corner. */
+.title-screen > .dev-bar { position: absolute; z-index: 2; left: 14px; bottom: 12px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 6px; }
+.dev-bar .plaque { min-width: 0; padding: 4px 12px; font-size: 12px; }
+
+/* where foes take cover: water, lava, the air */
+.home-chip { display: inline-block; margin-right: 4px; padding: 1px 8px; font-size: 11px; font-style: normal; font-weight: 800; color: #fff; background: #4a5a9a; border-radius: 999px; }
+.home-chip.water { background: #1f6fc4; }
+.home-chip.lava { background: #c4470c; }
+.brief .homes { margin: 0; font-size: 12px; font-weight: 700; }
+.homes-line ul { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; padding: 0; list-style: none; font-size: 12px; }

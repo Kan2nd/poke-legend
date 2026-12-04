@@ -2,10 +2,10 @@
 // Run with: npm run assets
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { ANIMS as EFFECTS } from '../src/content/fx.js';
-import { ITEMS } from '../src/content/items.js';
+import { ANIMS as EFFECTS, animFile } from '../src/content/fx.js';
+import { ITEMS, SUPPLIES } from '../src/content/items.js';
 import { ROOT, loadUnits } from './content.mjs';
-import { TILESETS, TILE_FILES } from '../src/content/tilesets.js';
+import { TILESETS, TILE_FILES, familyOf } from '../src/content/tilesets.js';
 import { ENEMIES } from '../src/content/enemies.js';
 
 const PMD = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master';
@@ -102,7 +102,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
 }));
 credits.sort((a, b) => a.dex.localeCompare(b.dex) || a.kind.localeCompare(b.kind));
 
-for (const file of Object.values(EFFECTS)) {
+for (const file of Object.values(EFFECTS).map(animFile)) {
   const size = await save(`${PARTICLES}/${file}.png`, join(ROOT, 'public', 'anim', `${file}.png`));
   if (size) { total += size; count += 1; } else console.log(`Missing effect: ${file}`);
 }
@@ -117,14 +117,14 @@ for (const file of ['object_events/pics/misc/rock_smash_rock', 'object_events/pi
 const bolt = await save(`${FX}/lightning.png`, join(ROOT, 'public', 'fx', 'lightning.png'));
 if (bolt) { total += bolt; count += 1; }
 
-for (const { sprite, name } of Object.values(ITEMS)) {
+for (const { sprite, name } of [...Object.values(ITEMS), ...Object.values(SUPPLIES)]) {
   const size = await save(`${ITEM_SPRITES}/${sprite}.png`, join(ROOT, 'public', 'items', `${sprite}.png`));
   if (size) { total += size; count += 1; } else console.log(`Missing item picture: ${name}`);
 }
 
 for (const [name, path] of Object.entries(TILESETS)) {
   for (const file of TILE_FILES) {
-    const size = await save(`${MAP_TILES}/${path}/${file}`, join(ROOT, 'public', 'tiles', name, file));
+    const size = await save(`${MAP_TILES.replace('pokefirered', familyOf(name).game)}/${path}/${file}`, join(ROOT, 'public', 'tiles', name, file));
     if (size) { total += size; count += 1; } else console.log(`Missing map tiles: ${name}/${file}`);
   }
 }
@@ -143,12 +143,12 @@ const contributors = (text) => [...new Set(
     const id = line.split('\t')[1];
     return names[id] || id;
   }),
-)].join(', ');
+)].join(', ').replace(/</g, '&lt;'); // a name like <ElGian> would vanish as an HTML tag
 
 await writeFile(join(ROOT, 'CREDITS.md'), `# Credits
 
 Personal, non-commercial fan prototype. Pokémon and all related names and designs belong to
-Nintendo, Game Freak and The Pokémon Company. The licence below does not cover those rights.
+Nintendo, Game Freak, Creatures and The Pokémon Company. None of the licences named here cover those rights.
 
 ## Pokémon sprites and portraits
 
@@ -160,8 +160,13 @@ ${credits.map((c) => `- ${c.name} ${c.kind}: ${contributors(c.text)}`).join('\n'
 
 ## Pokémon data
 
-Types, base stats, evolutions and rarity flags of the first 151 came from PokeAPI (https://pokeapi.co).
-HP, attack, speed and egg rarity in the unit files are derived from them for this game.
+Types, base stats, evolutions and rarity flags of the Kanto and Johto Pokémon (#1 to #251) came from
+PokeAPI (https://pokeapi.co). HP, attack, speed and egg rarity in the unit files are derived from
+them for this game.
+
+Which moves each Pokémon learns, and at what level (\`src/content/gameLearnsets.js\`), was generated
+from PokeAPI's data files (https://github.com/PokeAPI/pokeapi, \`data/v2/csv\`). So were the base stats
+in \`src/content/baseStats.js\` and the pages in \`research/\`, which cover all 1025 Pokémon.
 
 ## Move effects
 
@@ -171,13 +176,59 @@ Pokémon Mystery Dungeon games. The lightning picture is from Pokémon Showdown
 
 ## Map tiles
 
-Trees, ground, water and rocks are Pokémon FireRed map tiles from the pret/pokefirered
-decompilation (https://github.com/pret/pokefirered). They are the original game's artwork.
+Trees, ground, water, rocks and buildings are Pokémon FireRed map tiles from the pret/pokefirered
+decompilation (https://github.com/pret/pokefirered). They are the original game's artwork. So are the
+rocks, cut trees, boulders, tall grass and ripples in \`public/fx/gba\`. The shores of water, lava and ice
+are made from the same games' squares.
+The harbours (stone quays, houses, boats, cargo) are Pokémon Emerald map tiles, the same way, from
+the pret/pokeemerald decompilation (https://github.com/pret/pokeemerald).
+
+## Village scenery
+
+The houses, trees and village things of Route 29 are from "Serene Village - revamped" by LimeZu
+(https://limezu.itch.io/serenevillagerevamped), used under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). The game cuts pieces out of the sheet and trims empty
+rows under them. The tall grass drawn beside them is this game's own.
+
+## Sounds
+
+The move, hit and menu sounds are from the asset repository of the fan game PokeRogue
+(https://github.com/pagefaultgames/pokerogue-assets), which shares what it can license under
+CC BY-NC-SA 4.0. The recordings are largely from the Pokemon games, and belong to their owners.
+Fetched by \`node tools/fetch-sounds.mjs\`.
 
 ## Item pictures
 
 From the PokeAPI sprites collection (https://github.com/PokeAPI/sprites).
 That repository states that all image contents are Copyright The Pokémon Company.
+
+## Software
+
+- three.js (https://threejs.org), MIT licence, by the three.js authors: draws the battlefield.
+- Vite (https://vite.dev), MIT licence, by VoidZero and the Vite contributors: builds and serves the game.
+- Node.js (https://nodejs.org): runs the launcher and the tools.
+
+The game uses the fonts already on your computer; none are shipped with it.
+
+## Ideas
+
+- The party combat (drag your fighters onto their targets) is inspired by the game *Legend of Roland*.
+  Nothing from that game is used.
+- Moves, types, abilities, places and battle rules follow the Pokémon games.
+
+## Made with help from
+
+- Claude Code (https://claude.com/claude-code), Anthropic's AI coding assistant, wrote much of the code
+  with the author.
+- The *impeccable* design skill by Paul Bakaus (https://github.com/pbakaus/impeccable, Apache 2.0) guided
+  the menu design. None of its code is in this project.
+- *Claude Code Game Studios* by Donchitos (https://github.com/Donchitos/Claude-Code-Game-Studios, MIT) was
+  read for level-design ideas. None of its files are in this project.
+
+## This game's own work
+
+The code, menus, title scene, world maps, move and type symbols, app icons and the scenery drawn in
+\`src/pixelart.js\`.
 `);
 
 console.log(`Saved ${count} files, ${(total / 1024).toFixed(0)} KB`);

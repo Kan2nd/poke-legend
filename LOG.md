@@ -2,6 +2,304 @@
 
 Newest first. Add an entry after each change. How to run and play is in `README.md`.
 
+## 2026-12-04: credits completed, pushed to GitHub
+
+**Asked for:** commit and push, crediting everything used. `CREDITS.md` (and its generator,
+`tools/fetch-assets.mjs`) now also names the research data, field objects, software, the idea it came from
+and the tools that helped; artist names written `<like this>` no longer vanish on GitHub. `previews/` is not
+committed.
+
+## 2026-12-04: shores and animation, enemies that hide, Candy Dens, loading screen and UI polish
+
+**Asked for:** trees that look cut, water and lava edges that look right (as in the games), odd flowers, a
+harbour edge cut off and a floating Gym; more animation for Pokémon, water and lava; enemies that swim, wade
+lava or fly and attack from there so the team has to be chosen; a place to farm EXP Candy (S, M, L, XL); a
+loading screen; a smoother UI with more click animations and comforts.
+
+**Done**
+- Whole trees and rock mounds; shores and flowing water, lava and ice (`src/shore.js`); flowers given room;
+  buildings beside lava stand on land with a base shadow.
+- Pokémon bodies hop, land, cheer, breathe and fall (`src/flourish.js`).
+- Enemies lurk in water or lava, or stay in the air (`src/content/habitats.js`). Melee cannot reach them
+  there unless it can follow; a lurker comes ashore if left alone. Rock types now cross lava too, and a wave
+  with nobody for the pool swaps one small enemy for a dweller of that zone.
+- Candy Dens (four) and EXP Candy, fed on the Team screen (`src/content/candy.js`).
+- Loading screen for the game and for the launcher while it builds (`src/loading.js`, `tools/play.mjs`).
+- Polish (`src/polish.js`, `polish.css`): pixel burst and tick on buttons, a ring where you send a Pokémon,
+  screens that slide, kept scroll position, notes after buying, selling, teaching and evolving, coins that
+  count, EXP bar that fills, Enter on the results. Comforts: 2× speed (F), pause card with Restart, Team
+  sorting. Reduced-motion settings are respected.
+
+**Checked:** 44 save tests, content check, build. In the browser with saving blocked: lava lurkers and a
+Route 1 flier (melee refused, ranged hit, came ashore), Sprout Den won and the candy fed, launcher shows its
+building page first (separate port and throwaway save), menus, pause, restart, speed, tutorial start and
+training. No console errors. Olivine Harbor and Cinnabar re-rendered in `previews/`.
+**Not checked:** the balance of hiding enemies and den difficulty over a real play-through; the polish by
+eye in motion (only still pictures); a phone-sized window.
+
+## 2026-12-04: roads through every level, enemies walk in by them, and map rules
+
+**Asked for:** maps that make sense; a path between the small zones that does not always lead right (up,
+down, corners); enemies coming from those places, not out of thin air; the old maps fixed; show the result
+to judge. Then, from marked-up pictures: houses not close to the gap, grass not close to a house, no boat on
+the road, and note mistakes so they are not repeated. Also asked: look at the Claude-Code-Game-Studios skill
+pack and use it for this session only if it helps.
+
+**Done**
+- `src/content/routes.js` (new): eight road shapes and five port shapes with openings on any side, and
+  eight routes through a level. You come in opposite where you left. The old hand-drawn maps and
+  `formations.js` are gone.
+- Waves walk in along the roads you did not come by, from out of view. The team leaves by the way on and
+  walks in at the next place. The button shows the direction.
+- Houses keep back from roads and ledge ends; ledges run unbroken unless a road passes; no grass, pool or
+  rows of things in front of a house; boats only on water; trees only behind; tall grass at least two
+  squares deep; lamps in pairs and never across a house.
+- The tutorial and training ground use a planned field with the road coming in from the left.
+- `MAP-RULES.md` (new): each mistake and the rule that came from it.
+- Skill pack: cloned into `.tmp/game-studios` with hooks off and nothing installed. It is a large
+  design-document and agent process for studios; only the level-design checklist idea (where you enter,
+  leave and meet enemies) was useful here. It can be deleted.
+
+**Checked:** 40 save tests (new ones for roads, routes, houses, grass, boats, practice fields), content
+check, build. The first level of all 16 big zones rendered to `previews/` and looked at. Two Route 1 levels
+played through by script (enemies removed instantly): waves from the right sides, team in and out correctly,
+no console errors. Tutorial and training opened.
+**Not checked:** a real fight against enemies as they walk in, the tutorial past its first screen, and
+pictures of levels 2 to 8 (covered by tests only).
+**Still weak:** ponds and lava pools are flat shapes; the same eight road shapes serve every land zone and
+every boss place is the same crossroads.
+
+## 2026-12-04: the two harbours rebuilt as planned port towns
+
+**Asked for** (with six map pictures as reference): "some map design feel too much 2d and random places too
+much, search for aquatic city or harbour". Approved download: 125 files, 280 KB, Emerald's water-town map
+files from github.com/pret/pokeemerald (kept in `.tmp/emerald`).
+
+**Done** (Vermilion Harbor and Olivine Harbor)
+- Depth: the water now lies below the street, with stone quay walls and white edging, and swimmers sit down
+  in it (`quay` in the `harbor` theme, `buildQuay` in `arena.js`).
+- Planned layouts instead of scatter: a house row facing one paved street, lamps and bollards in line,
+  straight piers, moored sailboats, stalls and crates in the market, the ship in its own stone dock. Four
+  fields each (piers, canal, market, great quay), the harbours' own (`PORT_MAPS` in `scenes.js`).
+- Emerald art (tile sets `em_general`, `em_slateport`), buildings copied square for square from the
+  Slateport town maps.
+- Breakable jars and crates stand in pairs at the far end of each field.
+
+**Checked:** all eight fields rendered; battles in both harbours with no console errors, including a swimmer
+in a berth; new pictures whole on `sprites.html`; 37 save tests, content check, build.
+**Not done:** Cerulean Cape as an aquatic city and the scattered objects in other zones wait for the verdict
+on these two. The tree wall behind the harbour streets still looks flat and dense.
+
+## 2026-12-04: the slow moment starts when you choose the move
+
+**Asked for:** the slow moment right after the move is selected; different sound effects.
+
+**Done:** the moment (dark field, speed lines, slow pace) now starts as you give the order: pressing the
+move with an enemy already chosen, or picking the enemy for a waiting move. Before, it started when the
+move went off, after the Pokemon had walked up. **Checked:** 37 save tests, content check, build; frame
+by frame in a battle, the lines show at once while the Pokemon is still walking.
+
+**Sounds replaced** (approved download: 351 files, 11 MB, from github.com/pagefaultgames/pokerogue-assets
+into `public/sounds`, by `tools/fetch-sounds.mjs`). The computer-made ones are gone. 341 move names have
+their own recording; the other 33, and Hypnosis (its file is silent), borrow a close one (`BORROWED` in
+`sound.js`). Hit, strong hit, weak hit, faint, heal, the slow moment, menu and win sounds are recorded too.
+The repository says CC BY-NC-SA 4.0 "to the extent licensable"; the recordings are largely from the
+Pokemon games. **Checked:** every file decodes in the built-in browser; a battle fetched and played the
+expected ones. **Not checked:** how they sound (no listening possible).
+
+## 2026-12-04: a village theme for Route 29, and houses that hovered
+
+**Asked for:** free theme art besides FireRed's (approved download: *Serene Village* by LimeZu, CC BY 4.0,
+622 KB zip, from itch.io; unpacked in `.tmp/serene`). Then, with a picture: "floating house".
+
+**Done**
+- New theme `village` made only from that pack: grass, road, water, bridge, trees, five houses, fence,
+  sign, mailbox, flower box, bushes and rocks. Route 29 (all eight levels) uses it; no FireRed house or
+  tree is mixed in. Its tall grass is drawn by the game, as the pack has none. Credited in `CREDITS.md`.
+- A sheet of ready-made squares is a new kind of tile set (`SHEETS` in `tilesets.js`).
+- **Floating houses:** a standing picture rests on its bottom edge, and these houses had 4 to 5 empty
+  rows under the drawing. Every house and decoration is now trimmed underneath, which also fixes the Fan
+  Club house at Lake of Rage (9 empty rows). The village houses also lost the extra soft shadow, which
+  showed under their side walls.
+- Pieces first picked wrong and corrected after looking at them enlarged: the "mailbox" was two
+  mailboxes, the fence ends were corners of a pen, the water square had a shoreline in it.
+
+**Checked:** 37 save tests, content check, build; each village piece in `sprites.html`; eight Route 29
+fields and two battles in the built-in browser (no console errors); no `decor.js` thing has empty rows
+left underneath. **Not checked:** every one of Route 29's field and level combinations.
+
+## 2026-12-04: real buildings, plots of land, sounds and a slow moment
+
+**Asked for:** (reference pictures and a Legend of Roland video) Center and Mart cropped wrongly; a box of
+its own for each sprite; more field shapes; sounds for moves; moves shown by type symbol and physical or
+special instead of a picture per move; the slow moment when a skill is used. Then: the gym is broken,
+"evaluate each sprite before using it"; "your sprite is so wrong, find another source" (with sheets of
+FireRed buildings); "some houses are floating on water... house should have some zones in term of width".
+
+**Done**
+- **Buildings are copied from FireRed's own town maps** (approved download: 191 files, 262 KB, from
+  pret/pokefirered, kept in `.tmp` except the five town tile sets in `public/tiles`). Before, they were put
+  together from square numbers picked by eye: the Mart had two wrong squares, the Center one, and the
+  gym's top half belonged to something else. Eleven now: Center, Mart, Gym, seven houses and a lab.
+- Houses differ between big zones.
+- Each building has a **plot**: free room at each side, and land under its whole picture where there is
+  sea or lava behind. Neighbouring plots join. The ship has water under it.
+- The cave mouth is a rounded arch and the pagoda tower has a ringed finial.
+- Every scenery thing has a box; `sprites.html` shows them all. Ten shared field shapes (`formations.js`).
+- Move buttons: type symbol, physical/special/status mark, power. Sounds by move and type, made in the
+  browser (nothing downloaded), with a mute button. The slow, dark moment when a skill goes off.
+- In a short window the move cards no longer run into the buttons at the top.
+
+**Checked:** 37 save tests (new: boxes, no repeated fields, nothing in the sea), content check, build; in
+the built-in browser the buildings on a plain background, fields of nine big zones, and a Route 1
+battle (slow moment, move cards at two window sizes, no console errors). **Not checked:** how the sounds
+sound (they only ran without errors), and a battle on every field shape.
+
+**Not done:** DS-style and free theme art. The Spriters Resource page asks for a not-a-bot check, so nothing
+was taken from there.
+
+## 2026-12-03: buildings, paths, shadows and breaking things
+
+**Asked for:** (screenshots) houses and trees cropped, shadows looking cut off, grass and other broken
+things vanishing at once, paths looking cut off where they are thin; then "the thing below it is not the
+house, the house is only the part I circle".
+
+**Done**
+- The house is three rows now. The fourth row in `decor.js` was the top of a different building.
+- The gym no longer carries patches of sand and grass beside its roof.
+- Standing pictures no longer sink into the ground; trees lost their second shadow; shadows are soft.
+- Tall buildings have shorter roofs, and the camera shows a little more above fields that have them,
+  more again when they stand on a ledge.
+- Nothing is placed against the front of a building.
+- Paths are painted by `src/paths.js`, with edges and rounded corners at any width.
+- Burning grass shakes, glows, chars and goes, with flames and a scorch mark. Breakable things shudder,
+  come apart and fade.
+
+**Checked:** 34 save tests, content check, build; in the built-in browser a Route 1 battle (burning grass,
+a breaking rock) and pictures of fields with buildings. Not watched: a small tree breaking.
+
+## 2026-12-03: trees no longer drawn across the ledges
+
+**Asked for:** (screenshot) "these trees here are having sprites conflicted with the wall?"
+
+**Done:** the trees of a field's side walls that stood just in front of a ledge were tall enough to cover
+its face. `terrain.js` now leaves that strip empty on every field.
+
+**Checked:** 34 save tests (one new for this), and in the built-in browser Route 1 in a battle plus
+pictures of five other ledge fields.
+
+## 2026-12-03: Johto, route-like fields, roles, calmer fights, dev mode
+
+**Asked for:** (with a gameplay video of Legend of Roland as the pace to match) no mixed-up sprites or
+height errors, flyers higher, slower fights, role moves (tank draws, assassins dash, setup moves); Gen 2
+and Johto as map 2; classes with physical and special damage; stand still while charging, Speed boosts
+that show, tidier controls; fields that make sense and mimic real routes, with background scenery; all
+levels and Pokémon open for development.
+
+**Done**
+- Scenery no longer overlaps cliffs, ramps or ponds; flyers float higher; moves and warnings are slower.
+- Pokémon #152 to #251 (sprites downloaded, about 13 MB, approved); top level raised from 60 to 80.
+- Roles, base stats, physical and special moves; a signature move per role (beyond the games' lists).
+- Charging enemies cannot be pushed; Speed changes walking, wind-up and strike speed; selection rings,
+  number keys on cards, compact potion tray, "ready in Ns" message.
+- Johto: 8 big zones, 64 levels, own world map, opens after Kanto. Waves reuse the shape of a Kanto zone
+  with Johto Pokémon.
+- 48 drawn battlefields (`scenes.js`), three per big zone, with houses, a ship, lighthouses, towers,
+  graves, crates, crystals behind them. Building art is from the FireRed tiles already downloaded; the
+  rest is drawn in `src/pixelart.js`. Nothing new was downloaded for this.
+- Dev mode on the main menu. Pokédex shows Kanto and Johto.
+
+**Checked:** content check, 33 save tests (new: every field can be crossed, dev mode, Johto opens), and in
+the built-in browser: the Johto map, all fields as pictures, a battle on Route 1, the role moves. Not
+played through: Johto's difficulty and the new level cap.
+
+## 2026-12-03: research files on every Pokémon and move
+
+**Asked for:** research on all Pokémon and moves, with physical and special damage and defense, as .md files
+(one per Pokémon), with classes such as tanks.
+
+**Done**
+- Downloaded PokeAPI .csv files (about 12 MB, approved) into `.tmp/pokeapi-research/`.
+- `tools/research.mjs` writes `research/`: 1025 Pokémon pages, 902 moves split into physical, special, status
+  and Z-Moves, 11 stat classes and 3 tags (healer, self-healer, booster), top-50 rankings and an index.
+- The classes are our own rules from the shape of the base stats. The game itself is unchanged and still has
+  no Defense or Sp. Def.
+
+**Checked:** links between the files resolve, a few well-known Pokémon match their known stats.
+94 newer moves have no English description in the data.
+
+## 2026-12-03: young Pokémon start with weak moves of their own
+
+**Asked for:** "it doesn't mean that pokemon won't have moves, have some of their default move / not too strong
+one". This replaces "strictly like games" for the empty early slots.
+
+**Done**
+- `learnsets.js`: up to two weak attacks from level 1, taken from the unit's `skills` and then from its game
+  list (at most 45 power, 50 if it has nothing milder; no area-hits-friends, one-hit or warned moves).
+  Ralts and Gardevoir have nothing mild, so they get their mildest. Healers also get Life Dew. All other
+  moves still come at the games' levels.
+- Removed the 15%-per-empty-slot boost added earlier today, and the tutorial's borrowed move.
+
+**Checked:** content check, 26 save tests, build. In the built-in browser: starter team screen and move
+buttons, the tutorial's move lesson, no console errors; a simple bot with each starter alone won 1-1 on Easy
+without potions with 72 to 86% HP left.
+
+## 2026-12-03: learn lists and move levels of the games
+
+**Asked for:** "yes, make the learnsets and move levels match the games". Chosen: download PokeAPI's data;
+add every missing move, stat and status ones included; strictly like the games (slots stay empty until the
+real level).
+
+**Done**
+- `tools/learnsets.mjs` writes `src/content/gameLearnsets.js` (FireRed/LeafGreen; a later game for the few
+  Pokémon not in those). The 11 MB `pokemon_moves.csv` was deleted afterwards; `.tmp/pokeapi-data/moves.csv`
+  stays.
+- `src/content/gameMoves.js`: 219 added moves with their looks. `src/moveRules.js`: stat stages, screens,
+  weather, spikes and the special moves.
+- The repeating attack is one known at level 1. Abra, Cubone, Ditto, Jigglypuff, Magikarp, Mr. Mime and Ralts
+  have none and keep a plain one. Empty slots on the Team screen, party cards and move buttons say what is
+  learned when. The tutorial lends the first real move for practice.
+- Balance, added by me because the missing moves made level 1-1 clearly harder: the repeating attack is 15%
+  stronger per slot without an attack; an attack that cannot affect a foe at all still hits at 60%.
+- Transform copies the target's real moves at your level, not its simpler enemy set.
+
+**Checked:** content check (352 moves), 25 save tests, production build. In the built-in browser: every move
+fired against dummies with no errors, and the 219 new ones also against real enemies; spot checks of stat,
+status, screen, weather, healing and special moves; Transform and its undoing at the next place; empty slots
+in battle and on the Team screen; the tutorial's move lesson (Squirtle). A simple bot with each starter alone
+won 1-1 on Easy without potions with 55 to 73% HP left (before the learn lists: 71% or more).
+
+**Not checked:** each of the new moves' effects one by one, and how they look; play by a human; Pokémon other
+than the starters at low level; Medium and Hard.
+
+## 2026-12-03: easier and slower, real evolution levels, moves that act right, tutorial
+
+**Asked for:** still kinda hard; moves need to be correct (Body Slam is, Dig looks like Body Slam); attacks
+slower; a small cutscene and tutorial with very easy enemies at the first start; evolutions at the levels
+of the games (Charmeleon 16, Charizard 36).
+
+**Done**
+- Slower: `PACE` in `battle.js` (moves take 1.35x as long and recharge 1.35x slower, slower shots and
+  effects, longer red-zone warnings). Easy enemies: 75% HP, 55% power, at most 3 per wave. Medium and
+  Hard also lowered. New saves start with 5 potions.
+- Evolution levels of the games in 76 unit files; level cap 60; XP curve and level pay adjusted. Forms
+  already evolved in an old save stay evolved.
+- Motions: new burrow, punch, chop, chomp, swipe, roll, peck, lash and wave. Dig tunnels unseen (with
+  earth thrown up) and cannot be hit while under. Bites, punches, claws, tails and others reassigned.
+- Tutorial (`src/tutorial.js`, `src/tutorial.css`): scene with Prof. Oak on the real field, then 8 lessons.
+  New save field `tutorialDone`. Replay from How to play.
+
+**Checked in the built-in browser:** content check, 23 save tests, production build; Dig underground and
+popping up; every lesson in order, ending into level 1-1; Skip, Leave and replay; layout at 812x375. A
+simple bot with each starter alone won 1-1 on Easy without potions, never below 71% HP.
+
+**Not checked:** by a human (feel of the pace and difficulty, wording of the tutorial); the lessons by
+mouse alone (orders were given from the test handle, the potion by simulated drag); higher levels and
+Medium/Hard after the new numbers.
+
+**Open:** "moves need to be correct" was read as how they look and behave. Which moves each Pokémon learns
+(and at what level) is still by type, not the games' learn lists.
+
 ## Where it stands (2026-12-02)
 
 The game is stopped. Start it with `npm run play` (or `Play Pokemon Legend.bat`); it now runs at
@@ -49,6 +347,49 @@ default copyright (all rights reserved) until you pick one; the commits use your
 **Not changed:** the notice states intent; it does not give permission to use the art. The Pokémon sprites
 (PMD SpriteCollab, non-commercial licence with credit), FireRed tiles and item pictures can still be taken
 down by their owners.
+
+## 2026-12-02: wild Pokémon in waves, potions, bag, egg odds, new effects
+
+**Asked for:** more move effects, none reused; sprites covering each other; check every map for height
+problems; normal Pokémon again (type advantage) with simple attacks; enemies arriving in waves with some
+walking in so you can use the surroundings; a guaranteed healer in the first egg and odds per egg rarity;
+a preview of waves and rewards; a Bag you can sell from; potions you carry and drag onto a Pokémon; your
+Pokémon a little faster; area moves that can hit friends, like Earthquake.
+
+**Done**
+- Enemies are normal Pokémon again (with machine ones only here and there): small, big, mini boss, boss.
+  Their basic attacks are slower and recharge slower; every skill, whatever kind of move, shows its red
+  shape on the floor first and lands 1 to 1.25 s later. Enemy projectiles fly at 65% speed.
+- New area lists (a script wrote them): each place has 2 or 3 waves. Waves walk in from beyond the right
+  edge; a 4 s lull follows when one enemy is left. Level 4 has a mini boss, later levels have mini bosses
+  near their end, and level 8 ends with the boss.
+- Your Pokémon walk 30% faster (`RULES.heroSpeed`).
+- Egg odds table per egg rarity (Common egg: 70% Common...), shown on the Eggs screen; the first egg of a
+  new game always holds a healer (Clefairy, Jigglypuff or Happiny). Old saves do not get it.
+- Potions are carried (Potion, Super Potion, Revive): bought in the Shop, found in rocks, dragged from a
+  tray onto a Pokémon or its card; click-then-click also works. Bag sells items and potions.
+- Level path has "Waves and rewards": every wave, the types you will meet, coins, EXP, egg odds, item drop
+  chance and what opens.
+- Area moves with `friendly: true` (Earthquake, Surf, Explosion, enemy Quake) hit friends in their radius.
+- Fighters: attackers take places round a target, allies keep 0.3 and foes 0.65 between them, single trees
+  moved off the middle of the field. Fixed a bug where walkers cut the corner of a rock or tree and froze.
+- Maps: an automatic check of 8 places by 4 field shapes found a team spot on a ledge and a rock on a
+  ramp (both fixed); ledges now run back and out to the sides as one plateau, so trees behind them stand on
+  it.
+- Effects: 158 new sheets from PMD (about 1 MB) and `looks.js`; no two of the 133 moves now share a look
+  (checked by a script).
+
+**Choices made without asking**
+- Which Pokémon each place sends and how many waves; lull 4 s; potion prices (40, 110, 300) and healing
+  (35%, 70%, revive 40%); item sell prices (20, 60, 150, 400 per star); egg contents numbers other than the
+  70% you named; a 30% hero speed rise; which moves hurt friends.
+- Old saves got 5 potions to start (they used to carry some per Pokémon).
+
+**Tested**
+- Content check, 21 save tests (new: first egg is a healer, egg contents, supplies, selling), build.
+- In the browser: waves walking in and the lull, drag and click potion use, revive, Bag, Shop, Eggs,
+  18 maps, a dozen of the new effects, Earthquake hurting only the nearby friend, a red-zone skill.
+- Not checked: all 133 effects one by one (only a dozen); balance of the new enemies and waves; phones.
 
 ## 2026-12-02: lighter on the computer, Windows install
 

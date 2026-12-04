@@ -5,7 +5,7 @@ export default {
   family: 'riolu', // first form; level, items and team use this id
   playable: true,
   rarity: 'epic', // of the egg it hatches from
-  evolvesTo: { unit: 'lucario', level: 7 },
+  evolvesTo: { unit: 'lucario', level: 22 },
   color: '#5fd0ff',
   hp: 300,
   speed: 3.6,

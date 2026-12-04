@@ -5,7 +5,7 @@ export default {
   family: 'machop', // first form; level, items and team use this id
   playable: true,
   rarity: 'uncommon', // of the egg it hatches from
-  evolvesTo: { unit: 'machoke', level: 5 },
+  evolvesTo: { unit: 'machoke', level: 28 },
   color: '#c7d36a',
   hp: 360,
   speed: 2.9,

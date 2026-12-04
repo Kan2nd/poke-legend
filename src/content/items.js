@@ -8,12 +8,22 @@
 //   sprite   file name in PokeAPI's item sprites; "npm run assets" downloads it
 // A duplicate from a box adds a star. Each star adds STAR_BONUS of the item's stats.
 
+// refund: coins back for a fifth copy from a box. sell: coins for selling one star in the Bag.
 export const RARITIES = {
-  common: { name: 'Common', color: '#aab6cc', refund: 25 },
-  rare: { name: 'Rare', color: '#4fa8ff', refund: 70 },
-  epic: { name: 'Epic', color: '#c07bff', refund: 180 },
-  legendary: { name: 'Legendary', color: '#ffc43d', refund: 500 },
+  common: { name: 'Common', color: '#aab6cc', refund: 25, sell: 20 },
+  rare: { name: 'Rare', color: '#4fa8ff', refund: 70, sell: 60 },
+  epic: { name: 'Epic', color: '#c07bff', refund: 180, sell: 150 },
+  legendary: { name: 'Legendary', color: '#ffc43d', refund: 500, sell: 400 },
 };
+
+// Things you carry and use in battle: drag one onto a Pokemon. Bought in the shop, found in
+// rocks, sold in the Bag. heal / revive are shares of max HP.
+export const SUPPLIES = {
+  potion: { name: 'Potion', sprite: 'potion', heal: 0.35, price: 40, sell: 15, info: 'Heals 35% of max HP' },
+  superPotion: { name: 'Super Potion', sprite: 'super-potion', heal: 0.7, price: 110, sell: 40, info: 'Heals 70% of max HP' },
+  revive: { name: 'Revive', sprite: 'revive', revive: 0.4, price: 300, sell: 100, info: 'Wakes a fainted Pokémon with 40% HP' },
+};
+export const START_SUPPLIES = { potion: 5 };
 
 export const MAX_STARS = 5;
 export const STAR_BONUS = 0.2;

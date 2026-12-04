@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'uncommon', // of the egg it hatches from
   color: '#59a8ff',
-  evolvesTo: { unit: 'tentacruel', level: 10 },
+  evolvesTo: { unit: 'tentacruel', level: 30 },
   hp: 355,
   speed: 3.13,
   power: 0.76, // attack and healing multiplier

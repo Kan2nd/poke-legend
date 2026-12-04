@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#d9d9bc',
-  evolvesTo: { unit: 'pidgeotto', level: 6 },
+  evolvesTo: { unit: 'pidgeotto', level: 18 },
   hp: 313,
   speed: 2.95,
   power: 0.74, // attack and healing multiplier

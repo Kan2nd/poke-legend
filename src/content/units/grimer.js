@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'uncommon', // of the egg it hatches from
   color: '#d08cff',
-  evolvesTo: { unit: 'muk', level: 13 },
+  evolvesTo: { unit: 'muk', level: 38 },
   hp: 450,
   speed: 2.53,
   power: 0.88, // attack and healing multiplier

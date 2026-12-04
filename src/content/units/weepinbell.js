@@ -4,7 +4,7 @@ export default {
   types: ['grass', 'poison'],
   family: 'bellsprout', // first form; level, items and team use this id
   color: '#6fdc7a',
-  evolvesTo: { unit: 'victreebel', level: 14 },
+  evolvesTo: { unit: 'victreebel', level: 36 },
   hp: 402,
   speed: 2.93,
   power: 0.93, // attack and healing multiplier

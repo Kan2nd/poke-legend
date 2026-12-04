@@ -1,7 +1,7 @@
 # Credits
 
 Personal, non-commercial fan prototype. Pokémon and all related names and designs belong to
-Nintendo, Game Freak and The Pokémon Company. The licence below does not cover those rights.
+Nintendo, Game Freak, Creatures and The Pokémon Company. None of the licences named here cover those rights.
 
 ## Pokémon sprites and portraits
 
@@ -13,12 +13,12 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 - Bulbasaur sprite: CHUNSOFT
 - Ivysaur portrait: CHUNSOFT, Emmuffin
 - Ivysaur sprite: CHUNSOFT
-- Venusaur portrait: CHUNSOFT, <@!276175146304405514>, G〜
+- Venusaur portrait: CHUNSOFT, &lt;@!276175146304405514>, G〜
 - Venusaur sprite: CHUNSOFT
 - Charmander portrait: CHUNSOFT, Emboarger, baronessfaron
 - Charmander sprite: CHUNSOFT
 - Charmeleon portrait: CHUNSOFT, 0palite
-- Charmeleon sprite: CHUNSOFT, <@!199989579682414592>, bwappi, Grimlin
+- Charmeleon sprite: CHUNSOFT, &lt;@!199989579682414592>, bwappi, Grimlin
 - Charizard portrait: CHUNSOFT, 0palite
 - Charizard sprite: CHUNSOFT, Emboarger
 - Squirtle portrait: CHUNSOFT
@@ -145,7 +145,7 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 - Machoke sprite: CHUNSOFT
 - Machamp portrait: CHUNSOFT
 - Machamp sprite: CHUNSOFT
-- Bellsprout portrait: CHUNSOFT, <@!436940337865293834>, baronessfaron
+- Bellsprout portrait: CHUNSOFT, &lt;@!436940337865293834>, baronessfaron
 - Bellsprout sprite: CHUNSOFT
 - Weepinbell portrait: CHUNSOFT, G〜
 - Weepinbell sprite: CHUNSOFT
@@ -165,7 +165,7 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 - Ponyta sprite: CHUNSOFT, JFain
 - Rapidash portrait: CHUNSOFT, deltaflare, baronessfaron
 - Rapidash sprite: CHUNSOFT
-- Slowpoke portrait: CHUNSOFT, <@!136619914512433152>, Morei
+- Slowpoke portrait: CHUNSOFT, &lt;@!136619914512433152>, Morei
 - Slowpoke sprite: CHUNSOFT
 - Slowbro portrait: CHUNSOFT, Caitemis
 - Slowbro sprite: CHUNSOFT
@@ -203,7 +203,7 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 - Drowzee sprite: CHUNSOFT
 - Hypno portrait: CHUNSOFT, Caitemis
 - Hypno sprite: CHUNSOFT
-- Krabby portrait: CHUNSOFT, <@!967585139485999154>
+- Krabby portrait: CHUNSOFT, &lt;@!967585139485999154>
 - Krabby sprite: CHUNSOFT
 - Kingler portrait: CHUNSOFT, baronessfaron
 - Kingler sprite: CHUNSOFT
@@ -271,7 +271,7 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 - Gyarados sprite: CHUNSOFT
 - Lapras portrait: CHUNSOFT, C_Pariah, silverfox88
 - Lapras sprite: CHUNSOFT
-- Ditto portrait: CHUNSOFT, <@!787048769883602956>
+- Ditto portrait: CHUNSOFT, &lt;@!787048769883602956>
 - Ditto sprite: CHUNSOFT, Caitemis
 - Eevee portrait: CHUNSOFT
 - Eevee sprite: CHUNSOFT
@@ -311,12 +311,206 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 - Mewtwo sprite: CHUNSOFT, JFain
 - Mew portrait: CHUNSOFT, Mojo, G〜, baronessfaron
 - Mew sprite: CHUNSOFT, JFain
+- Chikorita portrait: CHUNSOFT, baronessfaron
+- Chikorita sprite: CHUNSOFT
+- Bayleef portrait: CHUNSOFT, C_Pariah
+- Bayleef sprite: CHUNSOFT
+- Meganium portrait: CHUNSOFT, 0palite
+- Meganium sprite: CHUNSOFT
+- Cyndaquil portrait: CHUNSOFT
+- Cyndaquil sprite: CHUNSOFT
+- Quilava portrait: CHUNSOFT, C_Pariah
+- Quilava sprite: CHUNSOFT, JFain
+- Typhlosion portrait: CHUNSOFT, 0palite
+- Typhlosion sprite: CHUNSOFT, Emmuffin
+- Totodile portrait: CHUNSOFT
+- Totodile sprite: CHUNSOFT
+- Croconaw portrait: CHUNSOFT, C_Pariah
+- Croconaw sprite: CHUNSOFT
+- Feraligatr portrait: CHUNSOFT, Noo
+- Feraligatr sprite: CHUNSOFT
+- Sentret portrait: CHUNSOFT, JFain, Deleca7755, Emmuffin
+- Sentret sprite: CHUNSOFT, Emmuffin, Neat_Neato
+- Furret portrait: CHUNSOFT, RelicCipher
+- Furret sprite: CHUNSOFT, Neat_Neato
+- Hoothoot portrait: CHUNSOFT, JFain
+- Hoothoot sprite: CHUNSOFT
+- Noctowl portrait: CHUNSOFT, G〜, Magu
+- Noctowl sprite: CHUNSOFT, Emmuffin
+- Ledyba portrait: CHUNSOFT, JFain
+- Ledyba sprite: CHUNSOFT, JFain
+- Ledian portrait: CHUNSOFT, JFain
+- Ledian sprite: CHUNSOFT
+- Spinarak portrait: CHUNSOFT, JFain
+- Spinarak sprite: CHUNSOFT
+- Ariados portrait: CHUNSOFT, G〜, radpeepo
+- Ariados sprite: CHUNSOFT
+- Crobat portrait: CHUNSOFT, &lt;ElGian>, Emmuffin
+- Crobat sprite: CHUNSOFT
+- Chinchou portrait: CHUNSOFT, JFain
+- Chinchou sprite: CHUNSOFT
+- Lanturn portrait: CHUNSOFT, &lt;@!571847167489343507>
+- Lanturn sprite: CHUNSOFT, JFain
+- Pichu portrait: CHUNSOFT, C_Pariah
+- Pichu sprite: CHUNSOFT, Spikey-Valentine
+- Cleffa portrait: CHUNSOFT, JFain, Deleca7755, baronessfaron
+- Cleffa sprite: CHUNSOFT
+- Igglybuff portrait: CHUNSOFT, Gust
+- Igglybuff sprite: CHUNSOFT
+- Togepi portrait: CHUNSOFT, JFain, baronessfaron
+- Togepi sprite: CHUNSOFT
+- Togetic portrait: CHUNSOFT, Emmuffin
+- Togetic sprite: CHUNSOFT, Emmuffin, XModxGodX
+- Natu portrait: CHUNSOFT, JFain
+- Natu sprite: CHUNSOFT, Hanbei
+- Xatu portrait: CHUNSOFT, &lt;@!104090628937220096>, G〜, Top_Kec
+- Xatu sprite: CHUNSOFT
+- Mareep portrait: CHUNSOFT, Felis-Licht
+- Mareep sprite: CHUNSOFT, Emmuffin
+- Flaaffy portrait: CHUNSOFT, &lt;@!436940337865293834>
+- Flaaffy sprite: CHUNSOFT, Emmuffin
+- Ampharos portrait: CHUNSOFT, Soulja
+- Ampharos sprite: CHUNSOFT
+- Bellossom portrait: CHUNSOFT, gromchurch
+- Bellossom sprite: CHUNSOFT
+- Marill portrait: CHUNSOFT, Fearless-Quit, Jarleypeño
+- Marill sprite: CHUNSOFT, JFain
+- Azumarill portrait: CHUNSOFT, Emmuffin, ShyStarryRain
+- Azumarill sprite: CHUNSOFT
+- Sudowoodo portrait: CHUNSOFT, &lt;@!589906152708505648>
+- Sudowoodo sprite: CHUNSOFT
+- Politoed portrait: CHUNSOFT, Caitemis
+- Politoed sprite: CHUNSOFT
+- Hoppip portrait: CHUNSOFT, JFain
+- Hoppip sprite: CHUNSOFT
+- Skiploom portrait: CHUNSOFT, JFain, Morei, Emmuffin
+- Skiploom sprite: CHUNSOFT
+- Jumpluff portrait: CHUNSOFT, Deleca7755
+- Jumpluff sprite: CHUNSOFT
+- Aipom portrait: CHUNSOFT, JFain, baronessfaron
+- Aipom sprite: CHUNSOFT, JFain
+- Sunkern portrait: CHUNSOFT, JFain, MeepTheMareep02, Top_Kec
+- Sunkern sprite: CHUNSOFT, Emboarger
+- Sunflora portrait: CHUNSOFT, Gust
+- Sunflora sprite: CHUNSOFT
+- Yanma portrait: CHUNSOFT, JFain
+- Yanma sprite: CHUNSOFT
+- Wooper portrait: CHUNSOFT, Felis-Licht, Emmuffin, ShyStarryRain
+- Wooper sprite: CHUNSOFT, Caitemis, Anon, Uni
+- Quagsire portrait: CHUNSOFT, Emmuffin
+- Quagsire sprite: CHUNSOFT
+- Espeon portrait: CHUNSOFT, 0palite, baronessfaron
+- Espeon sprite: CHUNSOFT
+- Umbreon portrait: CHUNSOFT, Mojo, Emmuffin
+- Umbreon sprite: CHUNSOFT, JFain, Emmuffin
+- Murkrow portrait: CHUNSOFT, JFain, baronessfaron, Emmuffin
+- Murkrow sprite: CHUNSOFT, Smalusion, Caitemis
+- Slowking portrait: CHUNSOFT, Emmuffin
+- Slowking sprite: CHUNSOFT
+- Misdreavus portrait: CHUNSOFT, RoyalRust, Morei
+- Misdreavus sprite: CHUNSOFT, Emboarger
+- Unown portrait: CHUNSOFT, Magu
+- Unown sprite: CHUNSOFT
+- Wobbuffet portrait: CHUNSOFT, Tainted#3886, Gust
+- Wobbuffet sprite: CHUNSOFT
+- Girafarig portrait: CHUNSOFT, Bluetails_the_Buizel, Emmuffin, Emboarger, Noo, Deeshura
+- Girafarig sprite: CHUNSOFT, JFain
+- Pineco portrait: CHUNSOFT, JFain
+- Pineco sprite: CHUNSOFT
+- Forretress portrait: CHUNSOFT
+- Forretress sprite: CHUNSOFT
+- Dunsparce portrait: CHUNSOFT, Blanca, G〜, Caitemis
+- Dunsparce sprite: CHUNSOFT, G〜, Hanbei
+- Gligar portrait: CHUNSOFT, NeroIntruder
+- Gligar sprite: CHUNSOFT, JFain
+- Steelix portrait: CHUNSOFT
+- Steelix sprite: CHUNSOFT
+- Snubbull portrait: CHUNSOFT, JFain, Gust
+- Snubbull sprite: CHUNSOFT, Emmuffin
+- Granbull portrait: CHUNSOFT, Johanne2
+- Granbull sprite: CHUNSOFT
+- Qwilfish portrait: CHUNSOFT, brookriver
+- Qwilfish sprite: CHUNSOFT
+- Scizor portrait: CHUNSOFT, Emboarger
+- Scizor sprite: CHUNSOFT
+- Shuckle portrait: CHUNSOFT, Emmuffin
+- Shuckle sprite: CHUNSOFT
+- Heracross portrait: CHUNSOFT, JFain
+- Heracross sprite: CHUNSOFT
+- Sneasel portrait: CHUNSOFT, JFain, Emboarger, Morei, cosmosully
+- Sneasel sprite: CHUNSOFT, JFain, Grimlin
+- Teddiursa portrait: CHUNSOFT, Gust, PhillipsYoung
+- Teddiursa sprite: CHUNSOFT, Emmuffin
+- Ursaring portrait: CHUNSOFT, baronessfaron, Tainted#3886, PhillipsYoung
+- Ursaring sprite: CHUNSOFT
+- Slugma portrait: CHUNSOFT, JFain
+- Slugma sprite: CHUNSOFT
+- Magcargo portrait: CHUNSOFT, JFain
+- Magcargo sprite: CHUNSOFT
+- Swinub portrait: CHUNSOFT, JFain
+- Swinub sprite: CHUNSOFT, Caitemis
+- Piloswine portrait: CHUNSOFT, Emmuffin
+- Piloswine sprite: CHUNSOFT
+- Corsola portrait: CHUNSOFT, Emmuffin, Fearless-Quit
+- Corsola sprite: CHUNSOFT
+- Remoraid portrait: CHUNSOFT, JFain, Caitemis
+- Remoraid sprite: CHUNSOFT
+- Octillery portrait: CHUNSOFT, Top_Kec
+- Octillery sprite: CHUNSOFT
+- Delibird portrait: CHUNSOFT, C_Pariah
+- Delibird sprite: CHUNSOFT, G〜, FlowerSnek
+- Mantine portrait: CHUNSOFT, Emmuffin
+- Mantine sprite: CHUNSOFT
 - Skarmory portrait: CHUNSOFT, Noo
 - Skarmory sprite: CHUNSOFT
+- Houndour portrait: CHUNSOFT, JFain, Gust
+- Houndour sprite: CHUNSOFT, JFain
+- Houndoom portrait: CHUNSOFT, PhillipsYoung, &lt;@!967585139485999154>, Morei
+- Houndoom sprite: CHUNSOFT
+- Kingdra portrait: CHUNSOFT, Emmuffin
+- Kingdra sprite: CHUNSOFT
+- Phanpy portrait: CHUNSOFT
+- Phanpy sprite: CHUNSOFT
+- Donphan portrait: CHUNSOFT, Emboarger, G〜
+- Donphan sprite: CHUNSOFT, Emmuffin
 - Porygon2 portrait: CHUNSOFT, Blanca, bwappi
 - Porygon2 sprite: CHUNSOFT
+- Stantler portrait: CHUNSOFT, G〜
+- Stantler sprite: CHUNSOFT
+- Smeargle portrait: CHUNSOFT, Fearless-Quit
+- Smeargle sprite: CHUNSOFT, Emmuffin
+- Tyrogue portrait: CHUNSOFT, JFain, PhillipsYoung
+- Tyrogue sprite: CHUNSOFT, Caitemis
+- Hitmontop portrait: CHUNSOFT, Noo
+- Hitmontop sprite: CHUNSOFT
+- Smoochum portrait: CHUNSOFT, Gust
+- Smoochum sprite: CHUNSOFT, baronessfaron
+- Elekid portrait: CHUNSOFT, Angels-Snack, Morei
+- Elekid sprite: CHUNSOFT
+- Magby portrait: CHUNSOFT, JFain
+- Magby sprite: CHUNSOFT, Emboarger
+- Miltank portrait: CHUNSOFT, Vex, Emboarger
+- Miltank sprite: CHUNSOFT
 - Blissey portrait: CHUNSOFT, JFain
 - Blissey sprite: CHUNSOFT
+- Raikou portrait: CHUNSOFT, programmedsleepstate
+- Raikou sprite: CHUNSOFT
+- Entei portrait: CHUNSOFT, Top_Kec
+- Entei sprite: CHUNSOFT
+- Suicune portrait: CHUNSOFT, Emmuffin
+- Suicune sprite: CHUNSOFT
+- Larvitar portrait: CHUNSOFT, Emmuffin
+- Larvitar sprite: CHUNSOFT, JFain
+- Pupitar portrait: CHUNSOFT
+- Pupitar sprite: CHUNSOFT
+- Tyranitar portrait: CHUNSOFT, Ichor
+- Tyranitar sprite: CHUNSOFT
+- Lugia portrait: CHUNSOFT, G〜
+- Lugia sprite: CHUNSOFT
+- Ho-Oh portrait: CHUNSOFT, CamusZekeSirius
+- Ho-Oh sprite: CHUNSOFT
+- Celebi portrait: CHUNSOFT, leafia_barrett
+- Celebi sprite: CHUNSOFT, Smalusion, Emmuffin
 - Ralts portrait: CHUNSOFT, JFain, baronessfaron
 - Ralts sprite: CHUNSOFT, JFain, NeroIntruder
 - Kirlia portrait: CHUNSOFT, JFain, PhillipsYoung
@@ -327,9 +521,9 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 - Baltoy sprite: CHUNSOFT
 - Claydol portrait: CHUNSOFT, Emmuffin
 - Claydol sprite: CHUNSOFT
-- Beldum portrait: CHUNSOFT, <@!589906152708505648>
+- Beldum portrait: CHUNSOFT, &lt;@!589906152708505648>
 - Beldum sprite: CHUNSOFT
-- Metang portrait: CHUNSOFT, JFain, <ElGian>
+- Metang portrait: CHUNSOFT, JFain, &lt;ElGian>
 - Metang sprite: CHUNSOFT
 - Metagross portrait: CHUNSOFT, Emmuffin
 - Metagross sprite: CHUNSOFT
@@ -369,7 +563,7 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 - Golurk sprite: JFain, Soulja, baronessfaron
 - Genesect portrait: mucrush, chime
 - Genesect sprite: Emboarger
-- Meltan portrait: <@!589906152708505648>, dede6giu, dariosparks, G〜
+- Meltan portrait: &lt;@!589906152708505648>, dede6giu, dariosparks, G〜
 - Meltan sprite: FlowerSnek
 - Melmetal portrait: G〜
 - Melmetal sprite: Jhony-Rex, DeltaL, Soulja
@@ -388,8 +582,13 @@ CHUNSOFT marks sprites taken from the Mystery Dungeon games.
 
 ## Pokémon data
 
-Types, base stats, evolutions and rarity flags of the first 151 came from PokeAPI (https://pokeapi.co).
-HP, attack, speed and egg rarity in the unit files are derived from them for this game.
+Types, base stats, evolutions and rarity flags of the Kanto and Johto Pokémon (#1 to #251) came from
+PokeAPI (https://pokeapi.co). HP, attack, speed and egg rarity in the unit files are derived from
+them for this game.
+
+Which moves each Pokémon learns, and at what level (`src/content/gameLearnsets.js`), was generated
+from PokeAPI's data files (https://github.com/PokeAPI/pokeapi, `data/v2/csv`). So were the base stats
+in `src/content/baseStats.js` and the pages in `research/`, which cover all 1025 Pokémon.
 
 ## Move effects
 
@@ -399,12 +598,56 @@ Pokémon Mystery Dungeon games. The lightning picture is from Pokémon Showdown
 
 ## Map tiles
 
-Trees, ground, water and rocks are Pokémon FireRed map tiles from the pret/pokefirered
-decompilation (https://github.com/pret/pokefirered). They are the original game's artwork.
-The Rock Smash rock, Cut tree, Strength boulder and the tall-grass and ripple animations come from the
-same project (graphics/object_events and graphics/field_effects).
+Trees, ground, water, rocks and buildings are Pokémon FireRed map tiles from the pret/pokefirered
+decompilation (https://github.com/pret/pokefirered). They are the original game's artwork. So are the
+rocks, cut trees, boulders, tall grass and ripples in `public/fx/gba`. The shores of water, lava and ice
+are made from the same games' squares.
+The harbours (stone quays, houses, boats, cargo) are Pokémon Emerald map tiles, the same way, from
+the pret/pokeemerald decompilation (https://github.com/pret/pokeemerald).
+
+## Village scenery
+
+The houses, trees and village things of Route 29 are from "Serene Village - revamped" by LimeZu
+(https://limezu.itch.io/serenevillagerevamped), used under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). The game cuts pieces out of the sheet and trims empty
+rows under them. The tall grass drawn beside them is this game's own.
+
+## Sounds
+
+The move, hit and menu sounds are from the asset repository of the fan game PokeRogue
+(https://github.com/pagefaultgames/pokerogue-assets), which shares what it can license under
+CC BY-NC-SA 4.0. The recordings are largely from the Pokemon games, and belong to their owners.
+Fetched by `node tools/fetch-sounds.mjs`.
 
 ## Item pictures
 
 From the PokeAPI sprites collection (https://github.com/PokeAPI/sprites).
 That repository states that all image contents are Copyright The Pokémon Company.
+
+## Software
+
+- three.js (https://threejs.org), MIT licence, by the three.js authors: draws the battlefield.
+- Vite (https://vite.dev), MIT licence, by VoidZero and the Vite contributors: builds and serves the game.
+- Node.js (https://nodejs.org): runs the launcher and the tools.
+
+The game uses the fonts already on your computer; none are shipped with it.
+
+## Ideas
+
+- The party combat (drag your fighters onto their targets) is inspired by the game *Legend of Roland*.
+  Nothing from that game is used.
+- Moves, types, abilities, places and battle rules follow the Pokémon games.
+
+## Made with help from
+
+- Claude Code (https://claude.com/claude-code), Anthropic's AI coding assistant, wrote much of the code
+  with the author.
+- The *impeccable* design skill by Paul Bakaus (https://github.com/pbakaus/impeccable, Apache 2.0) guided
+  the menu design. None of its code is in this project.
+- *Claude Code Game Studios* by Donchitos (https://github.com/Donchitos/Claude-Code-Game-Studios, MIT) was
+  read for level-design ideas. None of its files are in this project.
+
+## This game's own work
+
+The code, menus, title scene, world maps, move and type symbols, app icons and the scenery drawn in
+`src/pixelart.js`.

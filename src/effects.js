@@ -1,12 +1,13 @@
 // Plays move effects: animated sprite strips from content/fx.js, put together as each
 // move's `fx` describes. onImpact() is called once, when the move should land.
 import * as THREE from 'three';
-import { ANIMS } from './content/fx.js';
+import { ANIMS, animFile, animFit } from './content/fx.js';
+import { PACE } from './content/battle.js';
 import { PIXEL, pixelTexture } from './sprites.js';
 import { canvasTexture } from './arena.js';
 import { objectStrip } from './objects.js';
 
-const FPS = 20;
+const FPS = PACE.effectFps;
 
 const stinger = () => {
   const texture = canvasTexture(32, 32, (ctx) => {
@@ -48,16 +49,18 @@ function loadImage(url) {
 }
 
 // Frames are square; "Dir8" sheets have one row per direction and only the first is used.
-function describe(img, file) {
+function describe(img, file, fit = null) {
   const rows = file.endsWith('.Dir8') ? 8 : 1;
   const size = img.height / rows;
-  return { texture: pixelTexture(img), image: img, rows, size, frames: Math.max(1, Math.round(img.width / size)), width: size, height: size };
+  // a sheet with a "fit" is drawn that many world units wide at scale 1, however big its frames are
+  return { texture: pixelTexture(img), image: img, rows, size, frames: Math.max(1, Math.round(img.width / size)), width: size, height: size, unit: fit ? fit / size : undefined };
 }
 
 export async function createEffects(scene) {
   const sheets = {};
-  await Promise.all(Object.entries(ANIMS).map(async ([name, file]) => {
-    sheets[name] = describe(await loadImage(`/anim/${file}.png`), file);
+  await Promise.all(Object.entries(ANIMS).map(async ([name, value]) => {
+    const file = animFile(value);
+    sheets[name] = describe(await loadImage(`/anim/${file}.png`), file, animFit(value));
   }));
   const still = (img) => ({ texture: pixelTexture(img), image: img, rows: 1, frames: 1, width: img.width, height: img.height });
   sheets.stinger = still(stinger());
@@ -125,7 +128,7 @@ export async function createEffects(scene) {
         }
         play(burst.a, {
           scale: burst.s,
-          time: burst.time,
+          time: burst.time && burst.time * PACE.actionTime,
           tint: burst.tint,
           delay: delay + (burst.at ?? 0) + (count > 1 ? i * 0.04 : 0),
           fade: true,
@@ -140,8 +143,9 @@ export async function createEffects(scene) {
   }
 
   // Throws copies from `from` to `to`; returns when the first one arrives.
-  function travel(spec, from, to) {
-    const { a, n = 1, s = 1, speed = 12, arc = 0, spin = 0, gap = 0.07, aim = false, wob = 0, tint, trail } = spec;
+  function travel(spec, from, to, pace = 1) {
+    const { a, n = 1, s = 1, speed: base = 12, arc = 0, spin = 0, gap = 0.07, aim = false, wob = 0, tint, trail } = spec;
+    const speed = base * pace;
     const start = from.clone();
     const flight = Math.max(0.14, start.distanceTo(point(to)) / speed);
     for (let i = 0; i < n; i++) {
@@ -241,7 +245,7 @@ export async function createEffects(scene) {
     if (fx.fall) {
       later(drop(fx.fall, target, radius), () => land(point(target).clone().setY(0.6)));
     } else if (fx.travel) {
-      const flight = travel(fx.travel, from, target);
+      const flight = travel(fx.travel, from, target, context.speed ?? 1);
       const stream = fx.travel.n > 8 ? Math.min(0.2, fx.travel.n * (fx.travel.gap ?? 0.07) * 0.5) : 0;
       later(flight + stream, () => land(target));
     } else {
@@ -265,6 +269,15 @@ export async function createEffects(scene) {
         },
       });
     }
+  }
+
+  // Flames on patches of burning grass.
+  function ignite(spots) {
+    spots.slice(0, 14).forEach((spot, i) => {
+      const at = new THREE.Vector3(spot.x, spot.y + 0.4, spot.z);
+      play('ember', { at, scale: 0.8, time: 0.8, delay: (i % 4) * 0.06, loop: true, fade: true });
+      if (i % 3 === 0) play('puff', { at: at.clone().add(new THREE.Vector3(0, 0.5, 0)), scale: 0.45, time: 0.5, delay: 0.55, fade: true });
+    });
   }
 
   // Something breaking apart.
@@ -344,6 +357,20 @@ export async function createEffects(scene) {
     }, done, 0, group);
   }
 
+  // Earth thrown up by something tunnelling.
+  function dirt(x, z, y = 0) {
+    play('puffBrown', { at: new THREE.Vector3(x, y + 0.2, z + 0.15), scale: 0.5, time: 0.4, fade: true });
+    play('rockBits', {
+      scale: 0.7, time: 0.35, fade: true,
+      move: (k, position) => position.set(x, y + 0.2 + Math.sin(k * Math.PI) * 0.6, z + 0.2),
+    });
+  }
+
+  // A small puff at the feet; size makes it a bigger one.
+  function dust(x, z, y = 0, size = 1) {
+    play('puffBrown', { at: new THREE.Vector3(x, y + 0.12 * size, z + 0.12), scale: 0.2 * size, time: 0.28 * Math.sqrt(size), fade: true });
+  }
+
   // Rings on the water around a swimmer.
   function ripple(x, z, liquid) {
     play('gbaRipple', { at: new THREE.Vector3(x, 0.3, z + 0.15), scale: 1.2, time: 0.5, tint: liquid === 'lava' ? '#ffb070' : undefined });
@@ -377,37 +404,5 @@ export async function createEffects(scene) {
     active = [];
   }
 
-  // A still frame of an effect as a picture, for the move buttons.
-  function icon(name, at = 0.35) {
-    const sheet = sheets[name];
-    const frame = Math.round((sheet.frames - 1) * at);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 96;
-    const ctx = canvas.getContext('2d');
-    const source = document.createElement('canvas');
-    source.width = sheet.width;
-    source.height = sheet.height;
-    source.getContext('2d').drawImage(sheet.image, frame * sheet.width, 0, sheet.width, sheet.height, 0, 0, sheet.width, sheet.height);
-    // Trim the empty border so small drawings fill the button.
-    const { data } = source.getContext('2d').getImageData(0, 0, sheet.width, sheet.height);
-    let [left, top, right, bottom] = [sheet.width, sheet.height, 0, 0];
-    for (let y = 0; y < sheet.height; y++) {
-      for (let x = 0; x < sheet.width; x++) {
-        if (data[(y * sheet.width + x) * 4 + 3] > 40) {
-          left = Math.min(left, x); right = Math.max(right, x + 1);
-          top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
-        }
-      }
-    }
-    if (right > left) {
-      const w = right - left;
-      const h = bottom - top;
-      const fit = 90 / Math.max(w, h);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(source, left, top, w, h, 48 - (w * fit) / 2, 48 - (h * fit) / 2, w * fit, h * fit);
-    }
-    return canvas.toDataURL();
-  }
-
-  return { run, impact, rustle, shatter, warn, ripple, update, clear, icon };
+  return { run, impact, rustle, ignite, shatter, warn, dirt, dust, ripple, update, clear };
 }

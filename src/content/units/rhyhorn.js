@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'rare', // of the egg it hatches from
   color: '#e6c27a',
-  evolvesTo: { unit: 'rhydon', level: 14 },
+  evolvesTo: { unit: 'rhydon', level: 42 },
   hp: 468,
   speed: 2.53,
   power: 0.9, // attack and healing multiplier

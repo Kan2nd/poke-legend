@@ -1,10 +1,10 @@
 // Battle HUD: team cards, move buttons, health bars, floating text and the zone prompt.
 import * as THREE from 'three';
-import { MOVES, TYPE_COLORS, SELF_KINDS, isRanged, effectiveness, verdict } from './content/index.js';
+import { MOVES, PACE, TYPE_COLORS, SELF_KINDS, effectiveness, verdict, ROLE_INFO, roleOf, categoryOf } from './content/index.js';
 import { itemTile, moveIcon, title, typeChips } from './icons.js';
+import { CATEGORY_NAMES } from './symbols.js';
 import { STATUS } from './game.js';
 
-const POTION_ICON = '<svg viewBox="0 0 14 18" aria-hidden="true"><path d="M4 0h6v2H9v4l4 7a3.3 3.3 0 0 1-3 5H4a3.3 3.3 0 0 1-3-5l4-7V2H4Z"/></svg>';
 // "×2", "×½" and so on, for a damage move against some types.
 function matchup(moveId, types) {
   const move = MOVES[moveId];
@@ -16,7 +16,10 @@ function matchup(moveId, types) {
   return { multiplier, short, kind: result?.kind ?? 'even', text: result?.text ?? 'Normal damage' };
 }
 
+const STAT_SHORT = { atk: 'Atk', def: 'Def', spd: 'Speed', acc: 'Accuracy', eva: 'Evasion', crit: 'Crit' };
+
 export function createUI(camera) {
+  let game = null;
   const el = (id) => document.getElementById(id);
   const labels = el('labels');
   const bars = new Map();
@@ -25,6 +28,9 @@ export function createUI(camera) {
   let shownHero = null;
   let bannerTimer = null;
   let ordered = false; // has the player given any order yet?
+  let note = ''; // a message that replaces the hint, for example while a potion is picked up
+  let tip = ''; // advice shown there for a while
+  let tipTimer = null;
 
   function toScreen(point) {
     const p = new THREE.Vector3().copy(point).project(camera);
@@ -54,6 +60,12 @@ export function createUI(camera) {
     bannerTimer = setTimeout(() => { node.hidden = true; }, 1600);
   }
 
+  function advise(text, seconds = 7) {
+    tip = text;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => { tip = ''; }, seconds * 1000);
+  }
+
   // Returns the cards so the caller can attach dragging to them.
   function buildParty(game) {
     shownHero = null;
@@ -71,10 +83,10 @@ export function createUI(camera) {
       main.title = `${hero.name} (key ${index + 1}). Drag onto an enemy or the floor.`;
       main.innerHTML = `
         <span class="who">
-          <span class="pic"><img class="face" src="/sprites/${hero.dex}/portrait.png" alt="" draggable="false">${hero.def.item ? itemTile(hero.def.item) : ''}</span>
+          <span class="pic"><kbd>${index + 1}</kbd><img class="face" src="/sprites/${hero.dex}/portrait.png" alt="" draggable="false">${hero.def.item ? itemTile(hero.def.item) : ''}</span>
           <span class="who-text">
             <span class="name">${hero.name}<small>Lv ${hero.def.level}</small></span>
-            <span class="types">${typeChips(hero.types)}<i class="role">${hero.def.healer ? 'Healer' : isRanged(hero.def.basic) ? 'Ranged' : 'Melee'}</i></span>
+            <span class="types">${typeChips(hero.types)}<i class="role" title="${ROLE_INFO[roleOf(hero.def)].info}">${ROLE_INFO[roleOf(hero.def)].name}</i></span>
             <span class="status"></span>
             <span class="health"><span></span><span class="bar"><i></i></span></span>
           </span>
@@ -84,23 +96,22 @@ export function createUI(camera) {
       const foot = document.createElement('div');
       foot.className = 'member-foot';
       const minis = hero.def.skills.map((id) => ({ id, icon: moveIcon(id), was: 0 }));
-      const potion = document.createElement('button');
-      potion.type = 'button';
-      potion.className = 'potion';
-      potion.title = `Potion for ${hero.name}`;
-      potion.innerHTML = `${POTION_ICON}<span></span>`;
-      potion.addEventListener('click', () => game.usePotion(hero));
-      foot.append(...minis.map((m) => m.icon), potion);
+      foot.append(...minis.map((m) => m.icon));
+      for (let i = minis.length; i < 3; i++) {
+        const gap = document.createElement('span');
+        gap.className = 'mini-empty';
+        gap.title = 'Not learned yet';
+        foot.append(gap);
+      }
 
       card.append(main, foot);
       el('party').append(card);
       return {
-        hero, card, main, minis, potion,
+        hero, card, main, minis,
         status: main.querySelector('.status'),
         health: main.querySelector('.health'),
         hpText: main.querySelector('.health > span'),
         fill: main.querySelector('.health i'),
-        count: potion.querySelector('span'),
       };
     });
     return members;
@@ -118,11 +129,13 @@ export function createUI(camera) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'move-btn';
-      button.title = `${move.name}: ${move.info}. ${title(move.type)} type. Recharges in ${move.cooldown}s.`;
+      const category = categoryOf(move);
+      button.title = `${move.name}: ${move.info}. ${title(move.type)} type, ${CATEGORY_NAMES[category]}. Recharges in ${Math.round(move.cooldown * PACE.cooldown)}s.${move.friendly ? ' Hurts your own Pokémon inside its area too.' : ''}`;
       const icon = moveIcon(id);
       const text = document.createElement('span');
       text.className = 'move-text';
-      text.innerHTML = `<strong>${move.name}</strong><span>${title(move.type)} · ${move.info}</span><em></em>`;
+      // what it is (type, physical or special), then what it does
+      text.innerHTML = `<strong>${move.name}</strong><span class="tags">${typeChips([move.type])}<i class="side cat-${category}">${CATEGORY_NAMES[category]}</i>${category === 'status' ? '' : `<i class="power">${move.power}</i>`}</span><span>${move.info}${move.friendly ? ' · hits friends too' : ''}</span><em></em>`;
       const side = document.createElement('span');
       side.className = 'move-side';
       side.innerHTML = `<kbd>${'QWE'[index]}</kbd><span class="vs"></span>`;
@@ -130,13 +143,20 @@ export function createUI(camera) {
       button.addEventListener('click', () => game.useSkill(shownHero, index));
       return { id, button, icon, state: text.querySelector('em'), vs: side.querySelector('.vs'), was: shownHero.cooldowns[id] ?? 0 };
     });
-    panel.replaceChildren(heading, ...moveButtons.map((m) => m.button));
+    const empty = [0, 1, 2].slice(moveButtons.length).map((index, i) => {
+      const later = shownHero.def.upcoming?.[i];
+      const slot = document.createElement('div');
+      slot.className = 'move-empty';
+      slot.innerHTML = `<kbd>${'QWE'[index]}</kbd><span>${later ? `<strong>${MOVES[later.move].name}</strong><em>Learned at Lv ${later.level}</em>` : '<strong>No move</strong><em>Nothing more to learn</em>'}</span>`;
+      return slot;
+    });
+    panel.replaceChildren(heading, ...moveButtons.map((m) => m.button), ...empty);
   }
 
   // Draws one icon's recharge; flashes it the moment the move comes back.
   function recharge(item, hero) {
     const left = hero.dead ? 0 : hero.cooldowns[item.id] ?? 0;
-    item.icon.style.setProperty('--cd', Math.min(1, left / MOVES[item.id].cooldown).toFixed(3));
+    item.icon.style.setProperty('--cd', Math.min(1, left / (hero.cooldownMax?.[item.id] || MOVES[item.id].cooldown)).toFixed(3));
     const seconds = left > 0 ? String(Math.ceil(left)) : '';
     const number = item.icon.querySelector('b');
     if (number.textContent !== seconds) number.textContent = seconds;
@@ -151,7 +171,9 @@ export function createUI(camera) {
   function statusOf(hero) {
     if (hero.dead) return 'Fainted';
     const ailments = Object.keys(hero.status).map((id) => STATUS[id].label);
-    if (ailments.length) return ailments.join(', ');
+    const changes = Object.entries(hero.stages).filter(([, s]) => s.n)
+      .map(([stat, s]) => `${STAT_SHORT[stat]} ${(s.n > 0 ? '▲' : '▼').repeat(Math.abs(s.n))}`);
+    if (ailments.length || changes.length) return [...ailments, ...changes].join(' · ');
     if (hero.armed) return 'Choosing a target';
     if (hero.ally && !hero.ally.dead) return `Healing ${hero.ally === hero ? 'itself' : hero.ally.name}`;
     const target = hero.queued?.target ?? hero.target;
@@ -173,11 +195,14 @@ export function createUI(camera) {
     const hint = el('hint');
     const hero = game.selected;
     let text = '';
-    if (game.state === 'playing' && hero?.armed) text = `${MOVES[hero.armed].name}: click an enemy (Esc cancels)`;
+    if (note) text = note;
+    else if (tip) text = tip;
+    else if (game.state === 'playing' && hero?.armed) text = `${MOVES[hero.armed].name}: click an enemy (Esc cancels)`;
     else if (game.state === 'playing' && !ordered) text = 'Drag a Pokémon onto an enemy or the floor';
     else if (game.state === 'playing' && hero?.def.healer && !hero.ally) text = `Drag ${hero.name} onto a friend (or their card) to heal them`;
     setText(hint, text);
-    hint.classList.toggle('urgent', Boolean(hero?.armed));
+    hint.classList.toggle('urgent', Boolean(hero?.armed) || Boolean(note));
+    hint.classList.toggle('advice', Boolean(tip) && text === tip); // (.tip is the title screen's)
     ordered ||= game.heroes.some((h) => h.target || h.destination || h.ally);
   }
 
@@ -196,14 +221,15 @@ export function createUI(camera) {
     }
     const moveId = hero.armed ?? hero.def.basic;
     const result = matchup(moveId, enemy.types);
-    const key = `${hero.dex}${moveId}${enemy.dex}`;
+    const far = enemy.perch ? game?.outOfReach(hero, enemy, moveId) : null;
+    const key = `${hero.dex}${moveId}${enemy.dex}${far ?? ''}`;
     if (box.dataset.key !== key) {
       box.dataset.key = key;
       box.innerHTML = `
         <strong>${enemy.name}</strong>
         <span class="types">${typeChips(enemy.types)}</span>
         <span>${hero.name}: ${MOVES[moveId].name}</span>
-        ${result ? `<em class="${result.kind}">${result.text}</em>` : ''}`;
+        ${far ? `<em class="immune">${far} Melee can't reach</em>` : result ? `<em class="${result.kind}">${result.text}</em>` : ''}`;
     }
     box.hidden = false;
     const left = x + 18 + box.offsetWidth > window.innerWidth ? x - 18 - box.offsetWidth : x + 18;
@@ -211,15 +237,16 @@ export function createUI(camera) {
     box.style.top = `${Math.max(4, Math.min(y + 14, window.innerHeight - box.offsetHeight - 4))}px`;
   }
 
-  function update(game) {
+  function update(current) {
+    game = current; // the card beside the pointer asks it who can reach whom
     for (const unit of [...game.heroes, ...game.enemies, ...game.props]) {
       if (unit.def.boss) continue;
       // Rocks and bushes show their health only once damaged.
-      if (unit.dead || (unit.team === 'prop' && unit.hp === unit.maxHp)) { removeBar(unit); continue; }
+      if (unit.dead || (unit.team === 'prop' && unit.hp === unit.maxHp) || (unit.emerge && unit.emerge.t < 0)) { removeBar(unit); continue; }
       let bar = bars.get(unit);
       if (!bar) {
         bar = document.createElement('div');
-        bar.innerHTML = '<i></i>';
+        bar.innerHTML = '<i></i><b></b>';
         labels.prepend(bar);
         bars.set(unit, bar);
       }
@@ -228,6 +255,10 @@ export function createUI(camera) {
       bar.style.left = `${x}px`;
       bar.style.top = `${y}px`;
       bar.firstChild.style.width = `${(unit.hp / unit.maxHp) * 100}%`;
+      // where it is, when that decides who can reach it
+      const where = !unit.perch ? '' : unit.perch === 'pool' ? `In ${unit.way.home}` : unit.low > 0 ? 'Swooping' : 'Up high';
+      setText(bar.lastChild, where);
+      bar.lastChild.className = unit.perch === 'pool' ? unit.way.home : unit.perch === 'air' ? (unit.low > 0 ? 'low' : 'air') : '';
     }
 
     for (const m of members) {
@@ -246,8 +277,6 @@ export function createUI(camera) {
         recharge(mini, hero);
         mini.icon.classList.toggle('armed', hero.armed === mini.id);
       }
-      setText(m.count, String(hero.potions));
-      m.potion.disabled = hero.dead || hero.potions < 1 || hero.hp >= hero.maxHp;
     }
 
     if (game.selected && game.selected !== shownHero) buildMoves(game);
@@ -265,6 +294,7 @@ export function createUI(camera) {
       else if (armed) state = 'Click an enemy';
       else if (queued) state = 'Moving into range';
       else if (!SELF_KINDS.has(MOVES[item.id].kind) && !target) state = 'Pick a target';
+      else if (target?.perch && game.outOfReach(shownHero, target, item.id)) state = "Can't reach it there";
       setText(item.state, state);
 
       const result = target ? matchup(item.id, target.types) : null;
@@ -275,7 +305,9 @@ export function createUI(camera) {
 
     updateHint(game);
     const zone = game.level?.zones[game.zone];
-    setText(el('wave'), game.heroes.length && zone ? `${game.level.number} ${game.level.name} · ${game.difficulty.name} · Zone ${game.zone + 1}/${game.level.zones.length}` : '');
+    const waves = game.waveCount > 1 ? ` · Wave ${Math.min(game.wave, game.waveCount)}/${game.waveCount}` : '';
+    const where = game.level?.den ? game.level.name : `${game.level?.number} ${game.level?.name} · ${game.difficulty?.name} · Zone ${game.zone + 1}/${game.level?.zones.length}`;
+    setText(el('wave'), game.heroes.length && zone ? `${where}${waves}` : '');
     const boss = game.enemies.find((e) => e.def.boss);
     el('boss').hidden = !boss;
     if (boss) {
@@ -315,11 +347,14 @@ export function createUI(camera) {
     preview(null);
     showCleared(null);
     el('banner').hidden = true;
+    tip = '';
     labels.replaceChildren();
     bars.clear();
     for (const id of ['wave', 'hint']) el(id).textContent = '';
     el('boss').hidden = true;
   }
 
-  return { toScreen, popup, banner, buildParty, preview, update, removeBar, clearMoves, showCleared, clear };
+  const setNote = (text) => { note = text; };
+
+  return { toScreen, popup, banner, tip: advise, setNote, buildParty, preview, update, removeBar, clearMoves, showCleared, clear };
 }

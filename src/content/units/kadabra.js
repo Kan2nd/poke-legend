@@ -4,7 +4,7 @@ export default {
   types: ['psychic'],
   family: 'abra', // first form; level, items and team use this id
   color: '#ff8fc0',
-  evolvesTo: { unit: 'alakazam', level: 14 },
+  evolvesTo: { unit: 'alakazam', level: 36 },
   hp: 330,
   speed: 3.6,
   power: 1.05, // attack and healing multiplier

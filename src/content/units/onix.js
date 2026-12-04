@@ -6,6 +6,7 @@ export default {
   playable: true,
   rarity: 'rare', // of the egg it hatches from
   color: '#d8c46a',
+  evolvesTo: { unit: 'steelix', level: 30 },
   hp: 389,
   speed: 3.13,
   power: 0.74, // attack and healing multiplier

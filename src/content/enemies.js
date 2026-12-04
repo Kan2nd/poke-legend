@@ -1,19 +1,20 @@
-// The enemies: machine Pokemon. A zone in an area file lists them by the names here.
+// Enemies. A wave in an area file names them: any Pokemon file in units/ (the normal ones,
+// with their own types, so type advantage works), or one of the machine Pokemon below.
 //
-//   role   small: basic attack only        big: basic attack and one warned skill
+//   role   small: basic attack only        big: basic attack and one skill
 //          mini:  mini boss, two skills    boss: the end of a big zone, three skills
-//   moves  how it gets about: walk, hover (floats over water and ledges) or fly
-//   basic  its plain attack; skills are warned first with a red shape on the floor
+//   Every skill shows a red shape on the floor before it lands (see telegraph in game.js).
+//   machine Pokemon also say how they get about: walk, hover (floats over water and ledges) or fly
 //
-// An area file can make any enemy a mini boss or boss: { unit: 'klang', role: 'mini' }.
+// Write a wave entry as 'pidgey' (small), or { unit: 'pidgeotto', role: 'big' }, { unit: 'onix', boss: true }.
 // Strength grows with the level (see TIER in battle.js), so the numbers here are a base.
 
 // What each role adds on top of the enemy's own numbers.
 export const ROLES = {
-  small: { hp: 1, power: 1, scale: 1.15, radius: 0.5, skills: 0 },
-  big: { hp: 1.9, power: 1.1, scale: 1.4, radius: 0.65, skills: 1 },
-  mini: { hp: 5, power: 1.2, scale: 1.65, radius: 0.85, skills: 2 },
-  boss: { hp: 12, power: 1.3, scale: 1.95, radius: 1.05, skills: 3 },
+  small: { hp: 0.72, power: 1.05, scale: 1, radius: 0.55, skills: 0 },
+  big: { hp: 1.4, power: 1.15, scale: 1.2, radius: 0.7, skills: 1 },
+  mini: { hp: 4, power: 1.25, scale: 1.45, radius: 0.9, skills: 2 },
+  boss: { hp: 10, power: 1.3, scale: 1.75, radius: 1.1, skills: 3 },
 };
 
 const robot = (dex, name, types, moves, basic, skills, more = {}) => ({
@@ -39,9 +40,7 @@ export const ENEMIES = {
   metang: robot('0375', 'Metang', ['steel', 'psychic'], 'hover', 'ironRam', ['psyCone', 'quake', 'magnetBomb'], { color: '#6f9fe0' }),
   bronzong: robot('0437', 'Bronzong', ['steel', 'psychic'], 'hover', 'psyOrb', ['psyCone', 'gearGrind', 'quake'], { color: '#4f8a9a' }),
   claydol: robot('0344', 'Claydol', ['ground', 'psychic'], 'hover', 'mudBall', ['quake', 'rockFall', 'psyCone'], { color: '#5a4a3a' }),
-  porygon2: robot('0233', 'Porygon2', ['normal'], 'hover', 'laserShot', ['triLaser', 'glitchStorm', 'chargeBeam'], { color: '#ff7a8a' }),
   rotom: robot('0479', 'Rotom', ['electric', 'ghost'], 'hover', 'zapBall', ['chargeBeam', 'shadowZone', 'shockPulse'], { speed: 3.2, color: '#ff9a3a' }),
-  skarmory: robot('0227', 'Skarmory', ['steel', 'flying'], 'fly', 'wingCut', ['airStrike', 'flashCannon', 'magnetBomb'], { speed: 3, color: '#a8b8d0' }),
 
   // ---- mini bosses ---------------------------------------------------------
   klinklang: robot('0601', 'Klinklang', ['steel'], 'hover', 'gearShot', ['gearGrind', 'magnetBomb', 'flashCannon'], { color: '#c9ccd6' }),
@@ -65,18 +64,6 @@ export const ENEMIES = {
 
   // ---- the training dummy (drawn by the game, not a sprite) -------------------
   dummy: { dex: 'dummy', name: 'Training Dummy', types: ['normal'], moves: 'walk', basic: 'zapBall', skills: [], hp: 5000, speed: 0, power: 0.6, color: '#d8b070', dummy: true },
-};
-
-// Enemies of each strength that each big zone draws its waves from.
-export const AREA_ROBOTS = {
-  route: { small: ['klink', 'magnemite', 'voltorb', 'porygon'], big: ['klang', 'magneton', 'electrode'], mini: 'klinklang', boss: 'magnezone' },
-  forest: { small: ['klink', 'beldum', 'meltan', 'porygon'], big: ['metang', 'klang', 'porygon2'], mini: 'skarmory', boss: 'genesect' },
-  cave: { small: ['baltoy', 'golett', 'beldum', 'bronzor'], big: ['claydol', 'metang', 'bronzong'], mini: 'golurk', boss: 'regirock' },
-  cape: { small: ['magnemite', 'voltorb', 'bronzor', 'porygon'], big: ['magneton', 'rotom', 'porygon2', 'skarmory'], mini: 'regice', boss: 'ironBundle' },
-  harbor: { small: ['magnemite', 'voltorb', 'klink', 'meltan'], big: ['electrode', 'magneton', 'rotom', 'klang'], mini: 'corviknight', boss: 'ironHands' },
-  tower: { small: ['golett', 'bronzor', 'baltoy', 'porygon'], big: ['claydol', 'bronzong', 'rotom', 'porygon2'], mini: 'porygonZ', boss: 'gholdengo' },
-  volcano: { small: ['meltan', 'golett', 'beldum', 'klink'], big: ['metang', 'klang', 'electrode', 'skarmory'], mini: 'melmetal', boss: 'ironMoth' },
-  plateau: { small: ['beldum', 'klink', 'magnemite', 'golett'], big: ['metang', 'skarmory', 'klang', 'porygon2'], mini: 'duraludon', boss: 'registeel' },
 };
 
 // What an entry in an area file means: its enemy, and whether it leads the zone.

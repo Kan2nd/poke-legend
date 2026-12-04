@@ -10,7 +10,7 @@ import { limitThreads } from './limits.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const saveDir = process.env.PL_SAVE_DIR ?? path.join(root, 'save');
 const saveFile = path.join(saveDir, 'save.json');
-const PORT = 5180; // not the development port, so the two never share cached files
+const PORT = Number(process.env.PL_PORT) || 5180; // not the development port, so the two never share cached files
 const URL_ = `http://localhost:${PORT}/`;
 const GRACE = 8000; // long enough for a reload to come back
 
@@ -73,6 +73,35 @@ function serveFile(req, res) {
   fs.createReadStream(file).pipe(res);
 }
 
+// While the game is being built the window already shows this, and moves on by itself.
+let building = false;
+let buildFailed = null;
+const BUILDING_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokemon Legend</title><link rel="stylesheet" href="/loading.css"></head><body style="margin:0;background:#0b1c38">
+<div id="loading"><h1>Pokémon Legend</h1>
+<svg class="ball" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#f2f5fa"/><path d="M3 32a29 29 0 0 1 58 0Z" fill="#e5483f"/><rect x="3" y="29" width="58" height="6" fill="#1a2130"/><circle cx="32" cy="32" r="10" fill="#1a2130"/><circle cx="32" cy="32" r="5.5" fill="#f2f5fa"/><circle cx="32" cy="32" r="29" fill="none" stroke="#1a2130" stroke-width="3"/></svg>
+<div class="track busy"><i></i></div>
+<p role="status" id="say">Starting the server and putting the newest changes together…</p>
+<p class="load-tip">This only happens after the game has changed.</p></div>
+<script>
+const check = () => fetch('/__game/ready', { cache: 'no-store' }).then((r) => r.json()).then((answer) => {
+  if (answer.ready) return location.reload();
+  if (answer.error) { document.getElementById('loading').classList.add('failed'); document.getElementById('say').textContent = 'Could not build the game: ' + answer.error; return; }
+  setTimeout(check, 700);
+}).catch(() => { document.getElementById('say').textContent = 'The game server has stopped. Start the game again.'; document.getElementById('loading').classList.add('failed'); });
+check();
+</script></body></html>`;
+
+function serveBuilding(req, res) {
+  if (req.url.split('?')[0] === '/loading.css') {
+    res.writeHead(200, { 'content-type': 'text/css', 'cache-control': 'no-store' });
+    fs.createReadStream(path.join(root, 'public', 'loading.css')).pipe(res);
+    return;
+  }
+  res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
+  res.end(BUILDING_PAGE);
+}
+
 let server = null;
 const windows = new Set(); // one open connection per game window
 let closing = null;
@@ -92,7 +121,10 @@ function handle(req, res) {
     res.writeHead(403).end();
     return;
   }
-  if (route === 'GET /save') {
+  if (route === 'GET /ready') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ ready: !building, error: buildFailed }));
+  } else if (route === 'GET /save') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify({ play: true, save: readSave() }));
   } else if (route === 'POST /save') {
@@ -138,18 +170,14 @@ if (running) {
 // Keep what you had at the start of this session, in case something goes wrong.
 if (fs.existsSync(saveFile)) fs.copyFileSync(saveFile, path.join(saveDir, 'save.backup.json'));
 
-if (stale()) {
-  console.log('Building the game (only after changes)...');
-  limitThreads(); // before the bundler is loaded
-  const { build } = await import('vite');
-  await build({ root, logLevel: 'error' });
-}
+building = stale();
 
 server = http.createServer((req, res) => {
   if (req.url.startsWith('/__game/')) {
     req.url = req.url.slice('/__game'.length);
     handle(req, res);
-  } else serveFile(req, res);
+  } else if (building) serveBuilding(req, res);
+  else serveFile(req, res);
 });
 server.on('error', (error) => {
   console.error(`Could not start on port ${PORT}: ${error.message}\nClose whatever is using it and try again.`);
@@ -158,3 +186,17 @@ server.on('error', (error) => {
 await new Promise((resolve) => server.listen(PORT, 'localhost', resolve));
 console.log(`Pokemon Legend is running at ${URL_}\nSave file: ${saveFile}\nClose the game window (or press Ctrl+C here) to stop.`);
 openWindow();
+
+if (building) {
+  console.log('Building the game (only after changes)...');
+  try {
+    limitThreads(); // before the bundler is loaded
+    const { build } = await import('vite');
+    await build({ root, logLevel: 'error' });
+    building = false;
+    console.log('Ready.');
+  } catch (error) {
+    buildFailed = error.message;
+    console.error(`Could not build the game: ${error.message}`);
+  }
+}

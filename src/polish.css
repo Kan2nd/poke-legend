@@ -1,0 +1,99 @@
+/* Motion and small comforts (polish.js). Loaded last, so it may settle ties with the other sheets.
+   Keyframes use translate and scale, which add to a rule's own transform instead of replacing it. */
+
+/* ---- what a press leaves behind -------------------------------------------- */
+#sparks { position: fixed; inset: 0; z-index: 25; overflow: hidden; pointer-events: none; }
+.spark, .ping, .coin-change { position: absolute; }
+.spark i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: #ffcb05; border: 2px solid #1b2340; animation: spark 0.42s var(--ease) forwards; }
+.spark i:nth-child(even) { background: #fff; }
+.spark i:nth-child(1) { --dx: 0px; --dy: -28px; }
+.spark i:nth-child(2) { --dx: 24px; --dy: -14px; }
+.spark i:nth-child(3) { --dx: 24px; --dy: 14px; }
+.spark i:nth-child(4) { --dx: 0px; --dy: 28px; }
+.spark i:nth-child(5) { --dx: -24px; --dy: 14px; }
+.spark i:nth-child(6) { --dx: -24px; --dy: -14px; }
+@keyframes spark { to { translate: var(--dx) var(--dy); scale: 0; } }
+
+.ping { width: 46px; height: 22px; margin: -11px -23px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #1b2340, inset 0 0 0 2px #1b2340; animation: ping 0.45s var(--ease) forwards; }
+.ping.foe { border-color: #ff6a4a; }
+@keyframes ping { from { scale: 1.5; } to { scale: 0.4; opacity: 0; } }
+
+.coin-change { translate: -50% 0; padding: 1px 9px; font: 900 14px/1.4 "Segoe UI Black", system-ui, sans-serif; color: #fff; background: #2f9e4a; border: 2px solid #1b2340; border-radius: 999px; animation: coin-fall 1.1s var(--ease) forwards; }
+.coin-change.spent { background: #d6402f; }
+@keyframes coin-fall { from { transform: translateY(-14px); opacity: 0; } 20% { opacity: 1; } 75% { opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
+
+#toasts { position: fixed; z-index: 24; left: 50%; bottom: 18px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; }
+#toasts p { margin: 0; padding: 8px 18px; font-size: 14px; font-weight: 800; text-align: center; color: var(--ink); background: var(--paper); border: var(--line); border-radius: 14px; box-shadow: var(--drop); animation: toast-in 0.3s var(--ease) backwards; transition: opacity 0.2s, translate 0.2s; }
+#toasts p.going { opacity: 0; translate: 0 8px; }
+@keyframes toast-in { from { translate: 0 16px; scale: 0.92; opacity: 0; } }
+
+/* ---- moving between screens ------------------------------------------------ */
+.menu.enter > *:not(.menu-bar) { animation: slide-forward 0.28s var(--ease) backwards; }
+.menu.enter-back > *:not(.menu-bar) { animation: slide-back 0.28s var(--ease) backwards; }
+@keyframes slide-forward { from { translate: 32px 0; opacity: 0.2; } }
+@keyframes slide-back { from { translate: -32px 0; opacity: 0.2; } }
+.full.enter { animation: zoom-forward 0.34s var(--ease) backwards; }
+.full.enter-back { animation: zoom-back 0.34s var(--ease) backwards; }
+@keyframes zoom-forward { from { scale: 1.05; opacity: 0.3; } }
+@keyframes zoom-back { from { scale: 0.96; opacity: 0.3; } }
+
+/* the main menu's plaques come in from their own side, one after another */
+.full.enter .plaques.left .plaque, .full.enter-back .plaques.left .plaque { animation: from-left 0.4s var(--ease) backwards; }
+.full.enter .plaques.right .plaque, .full.enter-back .plaques.right .plaque { animation: from-right 0.4s var(--ease) backwards; }
+.full .plaques .plaque:nth-child(2) { animation-delay: 0.05s; }
+.full .plaques .plaque:nth-child(3) { animation-delay: 0.1s; }
+.full .plaques .plaque:nth-child(4) { animation-delay: 0.15s; }
+.full .plaques .plaque:nth-child(5) { animation-delay: 0.2s; }
+@keyframes from-left { from { translate: -70px 0; opacity: 0; } }
+@keyframes from-right { from { translate: 70px 0; opacity: 0; } }
+
+/* the same screen showing something else: a new tab, or another Pokemon */
+.menu.swap-tab > .tabs ~ * { animation: rise-in 0.24s var(--ease) backwards; }
+.menu.swap-detail .detail { animation: rise-in 0.24s var(--ease) backwards; }
+.preview { animation: rise-in 0.26s var(--ease) backwards; }
+@keyframes rise-in { from { translate: 0 14px; opacity: 0.2; } }
+
+/* the button just pressed, once its screen is drawn again */
+.menu button.bump, .full button.bump { animation: bump 0.28s var(--ease); }
+@keyframes bump { 40% { scale: 1.07; } }
+.detail-head.evolved .face { animation: evolved 1.1s var(--ease); }
+@keyframes evolved { 0% { filter: brightness(8); scale: 0.7; } 45% { filter: brightness(3); scale: 1.22; } }
+
+/* cards lift under the pointer */
+.menu .pick .face, .menu .egg-card .egg { transition: translate 0.16s var(--ease); }
+.menu .pick:hover .face, .menu .egg-card:hover:not(:disabled) .egg { translate: 0 -4px; }
+.menu .offer, .menu .bag-card, .menu .tm, .menu .den:not(.locked) { transition: translate 0.18s var(--ease); }
+.menu .offer:hover, .menu .bag-card:hover, .menu .tm:hover, .menu .den:not(.locked):hover { translate: 0 -3px; }
+
+/* ---- team sorting ------------------------------------------------------------ */
+.team-left { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sort-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #dfe8f7; font-size: 12px; font-weight: 800; }
+.menu .sort-bar button { padding: 4px 12px; font-size: 12px; border-width: 2px; border-radius: 999px; box-shadow: var(--drop-small); }
+.menu .sort-bar button[aria-pressed="true"] { color: #fff; background: var(--red); }
+
+/* ---- battle: speed and the pause card -------------------------------------- */
+#speed { right: 112px; font-size: 15px; font-weight: 900; color: var(--ink); }
+#speed.fast { background: var(--gold); }
+#top { width: min(440px, calc(100vw - 330px)); }
+body:not(.in-battle) #speed, body.in-lesson #speed, body.in-story #speed, body.in-story #paused { display: none; }
+#paused { position: fixed; z-index: 4; top: 22%; left: 50%; translate: -50% 0; display: flex; flex-direction: column; gap: 10px; width: min(280px, calc(100vw - 32px)); padding: 0 18px 16px; text-align: center; background: var(--paper); border: var(--line); border-radius: 18px; box-shadow: 0 6px 0 var(--ink), 0 20px 40px #0008; animation: toast-in 0.28s var(--ease); }
+#paused[hidden] { display: none; }
+#paused h2 { align-self: center; margin: -18px 0 4px; padding: 6px 24px; font-family: var(--display); font-size: 22px; color: #fff; background: var(--red); border: var(--line); border-radius: 12px; box-shadow: var(--drop-small); }
+#paused button { padding: 10px; font-size: 15px; font-weight: 900; color: var(--ink); background: var(--paper); border: var(--line); border-radius: 999px; box-shadow: var(--drop); transition: transform 0.1s; }
+#paused button:hover { background: #fff; transform: translateY(-1px); }
+#paused button:active { transform: translateY(2px); box-shadow: var(--drop-small); }
+#paused #resume { background: var(--gold); }
+#paused p { margin: 0; font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+body.in-lesson #restart, body.in-training #restart { display: none; }
+
+@media (max-width: 560px) {
+  #top { width: calc(100vw - 116px); }
+  #speed { top: 60px; right: 8px; }
+  #paused { top: 18%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu.enter > *, .menu.enter-back > *, .full.enter, .full.enter-back, .full .plaques .plaque, .menu.swap-tab > .tabs ~ *, .menu.swap-detail .detail, .preview, .menu button.bump, .full button.bump, .detail-head.evolved .face, #toasts p, #paused { animation: none !important; }
+  .coin-change { animation: none; }
+  .menu .pick .face, .menu .egg-card .egg, .menu .offer, .menu .bag-card, .menu .tm, .menu .den { transition: none; }
+}

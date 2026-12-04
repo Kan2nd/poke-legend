@@ -5,7 +5,7 @@ export default {
   family: 'munchlax', // first form; level, items and team use this id
   playable: true,
   rarity: 'epic', // of the egg it hatches from
-  evolvesTo: { unit: 'snorlax', level: 7 },
+  evolvesTo: { unit: 'snorlax', level: 25 },
   color: '#7fb7c9',
   hp: 450,
   speed: 2.2,

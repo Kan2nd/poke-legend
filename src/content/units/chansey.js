@@ -4,7 +4,7 @@ export default {
   types: ['normal'],
   family: 'happiny', // first form; level, items and team use this id
   healer: 'softHeal', // its basic action on a friend
-  evolvesTo: { unit: 'blissey', level: 10 },
+  evolvesTo: { unit: 'blissey', level: 35 },
   color: '#ff93c9',
   hp: 460,
   speed: 2.8,

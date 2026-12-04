@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { effectiveness } from '../src/content/types.js';
 import { MOVES, STILLS, movesFx } from '../src/content/moves.js';
-import { ANIMS } from '../src/content/fx.js';
+import { ANIMS, animFile } from '../src/content/fx.js';
 import { TILESETS, TILE_FILES } from '../src/content/tilesets.js';
 import { THEMES } from '../src/content/themes.js';
-import { ITEMS } from '../src/content/items.js';
+import { ITEMS, SUPPLIES } from '../src/content/items.js';
 import { validate } from '../src/content/validate.js';
 import { ROOT, loadLevels, loadUnits } from './content.mjs';
 import { ENEMIES } from '../src/content/enemies.js';
@@ -29,7 +29,8 @@ for (const [id, move] of Object.entries(MOVES)) {
     if (!ANIMS[name] && !STILLS.includes(name)) problems.push(`Move "${id}": there is no effect called "${name}" in fx.js`);
   }
 }
-for (const [name, file] of Object.entries(ANIMS)) {
+for (const [name, value] of Object.entries(ANIMS)) {
+  const file = animFile(value);
   if (!existsSync(join(ROOT, 'public', 'anim', `${file}.png`))) problems.push(`Effect "${name}" is missing, run "npm run assets"`);
 }
 for (const name of Object.keys(TILESETS)) {
@@ -44,7 +45,7 @@ for (const level of levels) {
   }
 }
 
-for (const { sprite, name } of Object.values(ITEMS)) {
+for (const { sprite, name } of [...Object.values(ITEMS), ...Object.values(SUPPLIES)]) {
   if (!existsSync(join(ROOT, 'public', 'items', `${sprite}.png`))) problems.push(`Item "${name}": picture missing, run "npm run assets"`);
 }
 

@@ -3,7 +3,7 @@ export default {
   name: 'Machoke',
   types: ['fighting'],
   family: 'machop', // first form; level, items and team use this id
-  evolvesTo: { unit: 'machamp', level: 10 },
+  evolvesTo: { unit: 'machamp', level: 40 },
   color: '#c7d36a',
   hp: 450,
   speed: 2.95,

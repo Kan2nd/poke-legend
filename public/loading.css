@@ -1,0 +1,26 @@
+/* The loading screen: used by the game itself, and by the launcher while it builds the game
+   (tools/play.mjs), so it must not depend on any other stylesheet. */
+#loading { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #fffaf0; background: radial-gradient(120% 90% at 50% 40%, #1d4578, #0b1c38); transition: opacity .35s ease, visibility .35s; }
+#loading.done { opacity: 0; visibility: hidden; pointer-events: none; }
+#loading h1 { margin: 0; font-family: "Segoe UI Black", "Arial Black", system-ui, sans-serif; font-size: clamp(30px, 6vw, 52px); line-height: 1.05; color: #ffcb05; -webkit-text-stroke: 5px #1b2340; paint-order: stroke fill; }
+#loading .ball { width: 76px; height: 76px; animation: loading-roll 1.1s cubic-bezier(.45, 0, .35, 1) infinite; transform-origin: 50% 90%; }
+#loading .track { width: min(340px, 80vw); height: 16px; padding: 2px; background: #1b2340; border: 2px solid #fffaf0; border-radius: 999px; overflow: hidden; }
+#loading .track i { display: block; width: 0; height: 100%; background: linear-gradient(#7fe08a, #2fae4a); border-radius: 999px; transition: width .3s cubic-bezier(.16, 1, .3, 1); }
+/* no known amount: a stripe running along */
+#loading .track.busy i { width: 35%; animation: loading-run 1.2s ease-in-out infinite alternate; }
+#loading p { margin: 0; max-width: 520px; font-size: 15px; font-weight: 700; }
+#loading .load-tip { font-size: 13px; font-weight: 600; opacity: .75; }
+#loading.failed .ball { animation: none; filter: grayscale(.8); }
+#loading.failed .track { display: none; }
+@keyframes loading-roll {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-24deg); }
+  40% { transform: rotate(22deg); }
+  60% { transform: rotate(-12deg); }
+  75% { transform: rotate(0); }
+}
+@keyframes loading-run { from { transform: translateX(0); } to { transform: translateX(185%); } }
+@media (prefers-reduced-motion: reduce) {
+  #loading .ball, #loading .track.busy i { animation: none; }
+  #loading .track.busy i { width: 100%; opacity: .5; }
+}

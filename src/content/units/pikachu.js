@@ -5,7 +5,7 @@ export default {
   family: 'pikachu', // first form; level, items and team use this id
   playable: true,
   rarity: 'rare', // of the egg it hatches from
-  evolvesTo: { unit: 'raichu', level: 7 },
+  evolvesTo: { unit: 'raichu', level: 22 },
   color: '#ffd84a',
   hp: 290,
   speed: 3.8,

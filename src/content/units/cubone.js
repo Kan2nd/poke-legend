@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'uncommon', // of the egg it hatches from
   color: '#e6c27a',
-  evolvesTo: { unit: 'marowak', level: 10 },
+  evolvesTo: { unit: 'marowak', level: 28 },
   hp: 392,
   speed: 2.67,
   power: 0.76, // attack and healing multiplier

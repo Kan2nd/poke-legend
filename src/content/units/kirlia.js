@@ -3,7 +3,7 @@ export default {
   name: 'Kirlia',
   types: ['psychic', 'fairy'],
   family: 'ralts', // first form; level, items and team use this id
-  evolvesTo: { unit: 'gardevoir', level: 10 },
+  evolvesTo: { unit: 'gardevoir', level: 30 },
   color: '#9ff0c8',
   hp: 300,
   speed: 3,

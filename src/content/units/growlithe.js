@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'uncommon', // of the egg it hatches from
   color: '#ff8a3d',
-  evolvesTo: { unit: 'arcanine', level: 8 },
+  evolvesTo: { unit: 'arcanine', level: 25 },
   hp: 372,
   speed: 3,
   power: 0.84, // attack and healing multiplier

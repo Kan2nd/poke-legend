@@ -5,7 +5,7 @@ export default {
   family: 'bulbasaur', // first form; level, items and team use this id
   playable: true,
   rarity: 'epic', // of the egg it hatches from
-  evolvesTo: { unit: 'ivysaur', level: 5 },
+  evolvesTo: { unit: 'ivysaur', level: 16 },
   color: '#6fdc7a',
   hp: 320,
   speed: 2.6,

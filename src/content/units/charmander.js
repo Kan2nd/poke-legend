@@ -5,7 +5,7 @@ export default {
   family: 'charmander', // first form; level, items and team use this id
   playable: true,
   rarity: 'epic', // of the egg it hatches from
-  evolvesTo: { unit: 'charmeleon', level: 5 },
+  evolvesTo: { unit: 'charmeleon', level: 16 },
   color: '#ff8a3d',
   hp: 280,
   speed: 3.2,

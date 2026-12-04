@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#6fdc7a',
-  evolvesTo: { unit: 'weepinbell', level: 7 },
+  evolvesTo: { unit: 'weepinbell', level: 21 },
   hp: 336,
   speed: 2.73,
   power: 0.86, // attack and healing multiplier

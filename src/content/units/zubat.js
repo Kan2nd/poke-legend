@@ -6,7 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#d08cff',
-  evolvesTo: { unit: 'golbat', level: 8 },
+  evolvesTo: { unit: 'golbat', level: 22 },
   hp: 313,
   speed: 2.93,
   power: 0.74, // attack and healing multiplier

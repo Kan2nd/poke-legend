@@ -5,7 +5,7 @@ export default {
   family: 'squirtle', // first form; level, items and team use this id
   playable: true,
   rarity: 'epic', // of the egg it hatches from
-  evolvesTo: { unit: 'wartortle', level: 5 },
+  evolvesTo: { unit: 'wartortle', level: 16 },
   color: '#59a8ff',
   hp: 360,
   speed: 2.7,
