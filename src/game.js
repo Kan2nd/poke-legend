@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
   MOVES, MOTIONS, SELF_KINDS, RULES, PACE, TIER, DIFFICULTIES, TEAM_HANDICAP, BREAKABLES, LOOT, GRASS,
   ENEMIES, ROLES, WAVES, SUPPLIES, enemyEntry, enemyDef, ABILITIES, abilityOf, mobilityOf, effectiveness, verdict,
-  learnset, basicOf, autoSkills, STRUGGLE, BASE_STATS, roleOf,
+  learnset, basicOf, autoSkills, STRUGGLE, roleOf, PERKS, attackFactor, guardFactor,
 } from './content/index.js';
 import { PokemonSprite, dummySpecies, PIXEL, pixelTexture } from './sprites.js';
 import { createMoveRules, freshState } from './moveRules.js';
@@ -85,6 +85,11 @@ export function createGame({ scene, library, effects, events }) {
   // Who a damaging area move can hit: foes, and for friendly-fire moves the user's own side as well.
   const victimsOf = (unit, move) => (move.friendly ? [...foesOf(unit), ...friendsOf(unit).filter((f) => f !== unit)] : foesOf(unit));
   const nearest = (from, list) => list.reduce((best, u) => (!best || distance(from, u) < distance(from, best) ? u : best), null);
+  // Whom a foe goes for: the nearest, but a tank looks nearer than it is.
+  const lured = (from, list) => {
+    const seems = (u) => distance(from, u) * (u.kit.lure ?? 1);
+    return list.reduce((best, u) => (!best || seems(u) < seems(best) ? u : best), null);
+  };
   const groundOf = (u) => u.groundY ?? 0;
   const chest = (u) => new THREE.Vector3(u.x, groundOf(u) + (u.lift ?? 0) + Math.max(0.5, u.height * 0.5), u.z);
   const head = (u) => new THREE.Vector3(u.x, groundOf(u) + (u.lift ?? 0) + u.height + 0.35, u.z);
@@ -108,7 +113,7 @@ export function createGame({ scene, library, effects, events }) {
   const pace = (u) => Object.keys(u.status).reduce((p, id) => Math.min(p, STATUS[id].speed ?? 1), 1)
     * (u.inGrass ? GRASS.speed : 1) * rules.statFactor(u, 'spd') * (1 + (u.ability.speed ?? 0)) * (inLiquid(u) ? 0.8 + (u.ability.swim ?? 0) : 1);
   // Quick or slowed (Agility, String Shot, paralysis): it walks, swings and recharges that much faster.
-  const quickness = (u) => rules.statFactor(u, 'spd') * Object.keys(u.status).reduce((p, id) => Math.min(p, STATUS[id].speed ?? 1), 1);
+  const quickness = (u) => rules.statFactor(u, 'spd') * u.haste * Object.keys(u.status).reduce((p, id) => Math.min(p, STATUS[id].speed ?? 1), 1);
   // Melee moves are used from a little way off, so the move is not hidden behind its user.
   const reachOf = (id) => (MOVES[id].kind === 'hit' ? Math.max(MOVES[id].range, RULES.melee) : MOVES[id].range);
 
@@ -128,6 +133,9 @@ export function createGame({ scene, library, effects, events }) {
     shadow.renderOrder = 3;
     scene.add(shadow, sprite.object);
     const ability = stats.robot || stats.dummy ? NO_ABILITY : ABILITIES[abilityOf(stats)];
+    // What it is: tank, assassin and so on. (An enemy's `role` is its size, so this is kept apart.)
+    const kind = stats.robot || stats.dummy ? null : stats.kind ?? roleOf(stats);
+    const kit = PERKS[kind] ?? {};
     // A lurker stays in its pool (stats.dwell names the liquid).
     const mode = stats.dwell ? 'dwell' : stats.robot || stats.dummy ? stats.moves : mobilityOf(stats);
     const wades = stats.dwell ? [stats.dwell] : wadesOf(stats);
@@ -136,7 +144,7 @@ export function createGame({ scene, library, effects, events }) {
       team, def: stats, sprite, shadow, radius, x, z, ability, way: { mode, wades, home: stats.dwell }, lift: LIFT[mode] ?? 0,
       perch: null, low: 0, emerge: null, lurkFor: 0,
       name: stats.name, dex: stats.dex, types: stats.types, height: species.height * scale,
-      role: stats.robot || stats.dummy ? null : roleOf(stats),
+      role: kind, kit, haste: (stats.haste ?? 1) * (kit.haste ?? 1),
       bonus: stats.bonus ?? NO_BONUS,
       hp: stats.hp, maxHp: stats.hp, speed: stats.speed, power: stats.power,
       cooldowns: {}, cooldownMax: {}, busy: 0, animSpeed: 1, flash: 0, status: {}, statusTick: 0, guard: 0, boost: 0, fade: 1,
@@ -226,6 +234,7 @@ export function createGame({ scene, library, effects, events }) {
       const role = ROLES[entry.role];
       const change = {
         role: entry.role,
+        kind: roleOf(base),
         boss: entry.role === 'boss',
         mini: entry.role === 'mini',
         scale: entry.scale ?? role.scale,
@@ -596,14 +605,20 @@ export function createGame({ scene, library, effects, events }) {
 
   // Physical moves go from Attack against Defense, special ones from Sp. Atk against Sp. Def: a
   // Pokemon hits hardest with its better side, and each side of its guard counts separately.
-  function sideFactor(attacker, target, move) {
-    let k = 1;
-    const own = BASE_STATS[attacker.dex];
-    if (own) k *= THREE.MathUtils.clamp(Math.sqrt((move.special ? own[3] : own[1]) / Math.max(own[1], own[3])), 0.6, 1);
-    const theirs = BASE_STATS[target.dex];
-    if (theirs && target.team !== 'prop') k *= THREE.MathUtils.clamp((75 / (move.special ? theirs[4] : theirs[2])) ** 0.35, 0.65, 1.35);
+  const sideFactor = (attacker, target, move) => attackFactor(attacker.dex, move.special)
+    * (target.team === 'prop' ? 1 : guardFactor(target.dex, move.special));
+
+  // What the two roles do to a hit (classes.js, PERKS).
+  function roleFactor(attacker, target, move) {
+    const mine = attacker.kit ?? {};
+    const theirs = target.kit ?? {};
+    let k = (mine.dealt ?? 1) * ((move.special ? mine.special : mine.physical) ?? 1) * (theirs.taken ?? 1);
+    if (mine.finish && target.team !== 'prop' && target.hp < target.maxHp / 2) k *= 1 + mine.finish;
+    // a tank that is calling the enemy to itself braces harder still
+    if (target.role === 'tank' && target.flags.taunt > 0) k *= RULES.tankTaunting;
     return k;
   }
+  const healing = (user, move) => move.power * user.power * (user.def.mend ?? 1) * (user.kit.heal ?? 1) * (1 + (user.ability.heal ?? 0));
 
   // A Pokemon with no order of its own turns on the first enemy that attacks it.
   function fightBack(victim, attacker) {
@@ -611,7 +626,7 @@ export function createGame({ scene, library, effects, events }) {
     // no use turning on something its attack cannot reach in a pool
     if (attacker.perch === 'pool' && outOfReach(victim, attacker, MOVES[victim.def.basic])) return;
     if (victim.target && !victim.target.dead) return;
-    if (victim.destination || victim.queued || victim.armed || (victim.ally && !victim.ally.dead)) return;
+    if (victim.destination || victim.queued || victim.armed || (victim.ally && !victim.ally.dead) || victim.autoHeal) return;
     victim.target = attacker;
   }
 
@@ -653,13 +668,11 @@ export function createGame({ scene, library, effects, events }) {
       const skill = attacker.ability;
       const fixed = rules.fixedDamage(attacker, target, move);
       if (fixed === 0) { say(target, move.ohko ? 'Missed!' : 'No effect', 'immune'); return; }
-      const sneaky = attacker.team === 'hero' && attacker.role === 'assassin' ? RULES.assassinCrit : 0;
+      const sneaky = attacker.kit?.crit ?? 0;
       const critical = fixed === null && Math.random() < RULES.critChance + attacker.bonus.crit + (skill.crit ?? 0) + sneaky + rules.criticalBonus(attacker, move);
       let amount = move.power * attacker.power * multiplier * (0.9 + Math.random() * 0.2) * rules.scale(attacker, target, move);
-      if (critical) amount *= skill.critPower ?? RULES.critBonus;
-      amount *= sideFactor(attacker, target, move);
-      // Your tanks shrug off some of every hit, and more while they are drawing the enemy.
-      if (target.team === 'hero' && target.role === 'tank') amount *= target.flags.taunt > 0 ? RULES.tankTaunting : RULES.tankGuard;
+      if (critical) amount *= Math.max(skill.critPower ?? RULES.critBonus, attacker.kit?.critPower ?? 0);
+      amount *= sideFactor(attacker, target, move) * roleFactor(attacker, target, move);
       if (attacker.boost > 0) amount *= 1.4;
       if (skill.pinch && move.type === skill.pinch.type && attacker.hp < attacker.maxHp / 3) amount *= 1 + skill.pinch.power;
       if (skill.weakBoost && move.power <= skill.weakBoost.below) amount *= 1 + skill.weakBoost.power;
@@ -694,7 +707,7 @@ export function createGame({ scene, library, effects, events }) {
       events.popup(head(target), `-${amount}`, `dmg${side}${result ? ` ${result.kind}` : ''}${critical ? ' crit' : ''}`);
       if (result) say(target, result.text, result.kind);
       if (critical) say(target, 'Critical hit!', 'critical');
-      const drain = (move.drain ?? 0) + attacker.bonus.drain;
+      const drain = (move.drain ?? 0) + attacker.bonus.drain + (move.kind === 'hit' ? attacker.kit?.drain ?? 0 : 0);
       if (drain && !attacker.dead) heal(attacker, amount * drain);
       events.hit?.({ attacker, target, move, amount, multiplier, critical });
     }
@@ -959,11 +972,11 @@ export function createGame({ scene, library, effects, events }) {
       // The chosen friend if there is one, otherwise whoever is hurt the most.
       const chosen = target && target.team === user.team && !target.dead ? target : null;
       const patient = chosen ?? friendsOf(user).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-      const amount = move.power * user.power * (1 + (user.ability.heal ?? 0));
+      const amount = healing(user, move);
       if (patient) play({ from, to: () => chest(patient), onImpact: () => heal(patient, amount) });
     } else if (move.kind === 'healAll') {
       const patients = friendsOf(user);
-      const amount = move.power * user.power * (1 + (user.ability.heal ?? 0));
+      const amount = healing(user, move);
       play({ targets: patients.map(chest), onImpact: () => patients.forEach((p) => heal(p, amount)) });
     }
     rules.used(user, move);
@@ -1059,6 +1072,7 @@ export function createGame({ scene, library, effects, events }) {
     if (hero.dead || enemy.dead || game.state !== 'playing') return;
     hero.target = enemy;
     hero.destination = hero.ally = hero.route = null;
+    hero.autoHeal = false;
     acknowledge(hero);
     const chosen = hero.armed;
     hero.armed = null;
@@ -1070,8 +1084,25 @@ export function createGame({ scene, library, effects, events }) {
   function assist(hero, friend) {
     if (!hero.def.healer || hero.dead || friend.dead || game.state !== 'playing') return;
     hero.ally = friend;
+    hero.autoHeal = false;
     hero.target = hero.destination = hero.queued = hero.armed = hero.route = null;
     acknowledge(hero);
+  }
+
+  // Healers only: look after whoever needs it most, without being told each time.
+  function autoAssist(hero) {
+    if (!hero.def.healer || hero.dead || game.state !== 'playing') return;
+    hero.autoHeal = true;
+    hero.ally = hero.target = hero.destination = hero.queued = hero.armed = hero.route = null;
+    acknowledge(hero);
+  }
+
+  // The friend most in need, staying with the one it has unless another is clearly worse off.
+  function neediest(u) {
+    const share = (f) => f.hp / f.maxHp;
+    const worst = friendsOf(u).filter((f) => share(f) < 1).sort((a, b) => share(a) - share(b))[0];
+    if (!worst) return u.ally;
+    return u.ally && !u.ally.dead && share(u.ally) < 1 && share(u.ally) <= share(worst) + 0.15 ? u.ally : worst;
   }
 
   // The skill to use next. It gets its moment on screen right now, as you choose it, not later
@@ -1142,7 +1173,7 @@ export function createGame({ scene, library, effects, events }) {
     if (!next) return false;
     const d = Math.hypot(next.x - u.x, next.z - u.z);
     if (d < 0.06) return false;
-    const step = Math.min(d, u.speed * pace(u) * dt * (u.team === 'hero' ? RULES.heroSpeed : 1));
+    const step = Math.min(d, u.speed * (u.kit.walk ?? 1) * pace(u) * dt * (u.team === 'hero' ? RULES.heroSpeed : 1));
     const dx = (next.x - u.x) / d;
     const dz = (next.z - u.z) / d;
     u.sprite.face(dx, dz);
@@ -1228,6 +1259,7 @@ export function createGame({ scene, library, effects, events }) {
       u.stuck = 0;
     }
     if (u.ally?.dead) u.ally = null;
+    if (u.autoHeal) u.ally = neediest(u);
     if (u.ally) return tend(u, dt);
     if (u.target?.dead) u.target = null; // then wait for the next order
     return u.target ? approach(u, u.def.basic, u.target, dt) : false;
@@ -1259,7 +1291,7 @@ export function createGame({ scene, library, effects, events }) {
     u.retarget -= dt;
     const calling = alive(game.heroes).filter((h) => h.flags.taunt > 0); // Follow Me
     if (u.retarget <= 0 || !u.target || u.target.dead || (calling.length && !calling.includes(u.target))) {
-      u.target = nearest(u, calling.length ? calling : alive(game.heroes));
+      u.target = lured(u, calling.length ? calling : alive(game.heroes));
       u.retarget = 2.5;
     }
     if (!u.target) return false;
@@ -1671,7 +1703,7 @@ export function createGame({ scene, library, effects, events }) {
   }
 
   game.clock = 0;
-  Object.assign(game, { start, startTraining, setDummies, quit, advance, update, select, moveTo, attack, assist, useSkill, useSupply, disarm, plan, standFor, chest, head, walkIn, sendWave: nextWave, outOfReach: (user, target, id) => outOfReach(user, target, MOVES[id]) });
+  Object.assign(game, { start, startTraining, setDummies, quit, advance, update, select, moveTo, attack, assist, autoAssist, useSkill, useSupply, disarm, plan, standFor, chest, head, walkIn, sendWave: nextWave, outOfReach: (user, target, id) => outOfReach(user, target, MOVES[id]) });
   game.told = new Set();
   return game;
 }

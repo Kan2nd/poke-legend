@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#ff93c9',
-  hp: 373,
   speed: 3.41,
-  power: 0.90, // attack and healing multiplier
   basic: 'quickBite',
   skills: ['feintAttack', 'peck', 'hexBolt'],
 };

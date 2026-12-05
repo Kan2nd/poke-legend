@@ -7,9 +7,7 @@ export default {
   rarity: 'common', // of the egg it hatches from
   color: '#59a8ff',
   evolvesTo: { unit: 'seaking', level: 33 },
-  hp: 352,
   speed: 3.04,
-  power: 0.83, // attack and healing multiplier
   basic: 'aquaTail',
   skills: ['waterGun', 'surf', 'hydroPump'],
 };

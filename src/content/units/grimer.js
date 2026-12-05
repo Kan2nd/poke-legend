@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#d08cff',
   evolvesTo: { unit: 'muk', level: 38 },
-  hp: 450,
   speed: 2.53,
-  power: 0.88, // attack and healing multiplier
   basic: 'poisonTouch',
   skills: ['sludgeBomb', 'poisonJab', 'pinMissile'],
 };

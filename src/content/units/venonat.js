@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#c7e05a',
   evolvesTo: { unit: 'venomoth', level: 31 },
-  hp: 394,
   speed: 2.8,
-  power: 0.78, // attack and healing multiplier
   basic: 'bugBite',
   skills: ['pinMissile', 'bugBuzz', 'sludgeBomb'],
 };

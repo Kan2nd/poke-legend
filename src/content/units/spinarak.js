@@ -7,9 +7,7 @@ export default {
   rarity: 'common', // of the egg it hatches from
   color: '#c7e05a',
   evolvesTo: { unit: 'ariados', level: 22 },
-  hp: 305,
   speed: 2.59,
-  power: 0.78, // attack and healing multiplier
   basic: 'bugBite',
   skills: ['leechLife', 'psychic', 'furySwipes'],
 };

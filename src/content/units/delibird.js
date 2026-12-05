@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#9adcf0',
-  hp: 337,
   speed: 3.2,
-  power: 0.82, // attack and healing multiplier
   basic: 'iceShard',
   skills: ['bodySlam', 'swift', 'quickBite'],
 };

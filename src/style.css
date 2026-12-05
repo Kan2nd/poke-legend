@@ -202,6 +202,17 @@ body.in-training #training { top: 168px; }
 #moves { position: fixed; right: 10px; top: 60px; bottom: var(--party-h, 130px); width: 220px; display: flex; flex-direction: column; justify-content: center; gap: 9px; pointer-events: none; }
 #moves > * { pointer-events: auto; }
 .moves-title { align-self: flex-end; padding: 3px 12px; font-size: 13px; font-weight: 900; color: #fff; background: var(--red); border: var(--line); border-radius: 999px; box-shadow: var(--drop-small); }
+.heal-pick { padding: 5px 6px 7px; text-align: center; background: var(--paper); border: var(--line); border-radius: 14px; box-shadow: var(--drop); }
+.heal-pick > span { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 900; text-transform: uppercase; color: #1f7a38; }
+.heal-pick > div { display: flex; justify-content: center; gap: 4px; }
+.heal-pick button { position: relative; width: 38px; height: 42px; padding: 0; font-size: 11px; font-weight: 900; color: var(--ink); background: var(--paper-2); border: 2px solid var(--ink); border-radius: 9px; cursor: pointer; }
+.heal-pick button[aria-pressed="true"] { background: #b6f0bd; box-shadow: 0 0 0 3px #2f9e4a; }
+.heal-pick button.tended { box-shadow: 0 0 0 3px #8fd89c; }
+.heal-pick button:disabled { opacity: 0.45; cursor: default; }
+.heal-pick img { position: absolute; left: 1px; top: 0; width: 32px; height: 32px; image-rendering: pixelated; }
+.heal-pick button > i { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 5px; background: var(--ink); border-radius: 3px; overflow: hidden; }
+.heal-pick button > i i { display: block; height: 100%; background: #4fd06a; }
+.heal-pick button > i i.low { background: #ff5a45; }
 .move-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 78px; padding: 7px; text-align: left; background: var(--paper); border: var(--line); border-radius: 16px; box-shadow: var(--drop); transition: transform 0.15s var(--ease), background-color 0.15s; }
 .move-btn:hover:not(:disabled) { background: #fff; transform: translateX(-4px); }
 .move-btn:active:not(:disabled) { transform: translate(-2px, 2px); box-shadow: var(--drop-small); }
@@ -309,6 +320,8 @@ body.in-training #top #wave { display: none; }
   #party { width: calc(100vw - 16px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #moves { top: auto; bottom: var(--party-h, 230px); left: 8px; right: 8px; width: auto; flex-direction: row; justify-content: stretch; }
   .moves-title { display: none; }
+  #moves { flex-wrap: wrap; }
+  .heal-pick { flex: 0 0 100%; }
   .move-btn { flex: 1; min-width: 0; flex-direction: column; gap: 3px; text-align: center; }
   .move-btn:hover:not(:disabled) { transform: translateY(-2px); }
   .move-text { align-items: center; }

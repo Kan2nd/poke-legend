@@ -275,7 +275,8 @@ export function levelScreen({ profile, area, level, difficulty, isOpen, tall, pr
     <footer class="level-foot">
       <section class="party" aria-label="Your team">
         <div class="mates">${mine}</div>
-        <button type="button" class="wood-btn text" data-go="team">Team ${profile.data.team.length}/${FORMATION.length}${ready ? `<em>${ready} can evolve</em>` : ''}</button>
+        <div class="party-btns"><button type="button" class="wood-btn text" data-go="team">Team ${profile.data.team.length}/${FORMATION.length}${ready ? `<em>${ready} can evolve</em>` : ''}</button>
+        <button type="button" class="wood-btn text story-btn" data-action="story" title="Hear this place's story again">Story</button></div>
       </section>
       <section class="brief textbox">
         <div class="brief-head">

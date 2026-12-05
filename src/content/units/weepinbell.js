@@ -5,9 +5,7 @@ export default {
   family: 'bellsprout', // first form; level, items and team use this id
   color: '#6fdc7a',
   evolvesTo: { unit: 'victreebel', level: 36 },
-  hp: 402,
   speed: 2.93,
-  power: 0.93, // attack and healing multiplier
   basic: 'vineWhip',
   skills: ['razorLeaf', 'sleepPowder', 'sludgeBomb'],
 };

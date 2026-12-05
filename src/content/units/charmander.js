@@ -7,9 +7,7 @@ export default {
   rarity: 'epic', // of the egg it hatches from
   evolvesTo: { unit: 'charmeleon', level: 16 },
   color: '#ff8a3d',
-  hp: 280,
   speed: 3.2,
-  power: 0.72, // attack and healing multiplier
   basic: 'scratch',
   skills: ['ember', 'metalClaw', 'dragonClaw'],
 };

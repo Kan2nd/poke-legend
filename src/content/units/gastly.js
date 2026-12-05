@@ -7,9 +7,7 @@ export default {
   rarity: 'rare', // of the egg it hatches from
   evolvesTo: { unit: 'haunter', level: 25 },
   color: '#b08cff',
-  hp: 230,
   speed: 3.2,
-  power: 0.72, // attack and healing multiplier
   basic: 'hexBolt',
   skills: ['shadowBall', 'hypnosis', 'sludgeBomb'],
 };

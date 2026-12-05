@@ -9,9 +9,7 @@ export default {
   healer: 'softHeal', // its basic action on a friend
   color: '#ff93c9',
   evolvesTo: { unit: 'jigglypuff', level: 12 },
-  hp: 343,
   speed: 2.39,
-  power: 0.71, // attack and healing multiplier
   basic: 'tackle',
   skills: ['healPulse', 'lifeDew', 'moonblast'],
 };

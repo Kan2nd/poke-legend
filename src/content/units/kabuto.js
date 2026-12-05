@@ -7,9 +7,7 @@ export default {
   rarity: 'rare', // of the egg it hatches from
   color: '#d8c46a',
   evolvesTo: { unit: 'kabutops', level: 40 },
-  hp: 325,
   speed: 2.93,
-  power: 0.88, // attack and healing multiplier
   basic: 'rockSmash',
   skills: ['rockTomb', 'powerGem', 'waterGun'],
 };

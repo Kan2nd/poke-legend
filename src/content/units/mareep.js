@@ -7,9 +7,7 @@ export default {
   rarity: 'rare', // of the egg it hatches from
   color: '#ffd84a',
   evolvesTo: { unit: 'flaaffy', level: 15 },
-  hp: 337,
   speed: 2.66,
-  power: 0.80, // attack and healing multiplier
   basic: 'sparkShot',
   skills: ['thunderShock', 'tackle', 'bodySlam'],
 };

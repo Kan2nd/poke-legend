@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { buildCampaign } from '../src/content/campaign.js';
+import { combatStats } from '../src/content/stats.js';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -17,6 +18,10 @@ async function loadFolder(folder, defaults) {
   return out;
 }
 
-export const loadUnits = () => loadFolder('units', { skills: [], power: 1, radius: 0.55 });
+export const loadUnits = async () => {
+  const units = await loadFolder('units', { skills: [], radius: 0.55 });
+  Object.values(units).forEach((unit) => Object.assign(unit, combatStats(unit)));
+  return units;
+};
 export const loadCampaign = async () => buildCampaign(await loadFolder('areas', {}));
 export const loadLevels = async () => (await loadCampaign()).levels;

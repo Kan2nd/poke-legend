@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#b08cff',
-  hp: 414,
   speed: 3.33,
-  power: 0.91, // attack and healing multiplier
   basic: 'hexBolt',
   skills: ['hexBolt', 'psybeam', 'bodySlam'],
 };

@@ -8,9 +8,7 @@ export default {
   baby: true, // grows into a Pokemon of another line
   color: '#9adcf0',
   evolvesTo: { unit: 'jynx', level: 30 },
-  hp: 309,
   speed: 3.06,
-  power: 0.87, // attack and healing multiplier
   basic: 'iceShard',
   skills: ['psychic', 'blizzard', 'pound'],
 };

@@ -7,9 +7,7 @@ export default {
   rarity: 'common', // of the egg it hatches from
   color: '#59a8ff',
   evolvesTo: { unit: 'kingler', level: 28 },
-  hp: 311,
   speed: 2.87,
-  power: 0.99, // attack and healing multiplier
   basic: 'aquaTail',
   skills: ['waterGun', 'surf', 'hydroPump'],
 };

@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'epic', // of the egg it hatches from
   color: '#d9d9bc',
-  hp: 351,
   speed: 2.84,
-  power: 0.75, // attack and healing multiplier
   basic: 'tackle',
   skills: ['bodySlam', 'quickBite', 'eggBomb'],
 };

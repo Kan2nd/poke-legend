@@ -7,9 +7,7 @@ export default {
   rarity: 'rare', // of the egg it hatches from
   color: '#ff93c9',
   evolvesTo: { unit: 'houndoom', level: 24 },
-  hp: 324,
   speed: 3.06,
-  power: 0.86, // attack and healing multiplier
   basic: 'quickBite',
   skills: ['flamethrower', 'bite', 'smog'],
 };

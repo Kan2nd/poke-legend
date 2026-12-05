@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#59a8ff',
   evolvesTo: { unit: 'tentacruel', level: 30 },
-  hp: 355,
   speed: 3.13,
-  power: 0.76, // attack and healing multiplier
   basic: 'bubble',
   skills: ['waterGun', 'surf', 'sludgeBomb'],
 };

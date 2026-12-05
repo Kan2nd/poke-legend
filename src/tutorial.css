@@ -1,10 +1,16 @@
 /* The opening scene and the coach of the first battle. */
-#story { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
-#story[hidden], #coach[hidden], #point[hidden] { display: none; }
+#story, #tale { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
+#story[hidden], #tale[hidden], #coach[hidden], #point[hidden] { display: none; }
 /* black bars above and below, like a cutscene */
-#story::before, #story::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: #0c0f1c; animation: bar-in 0.4s var(--ease) both; }
-#story::before { top: 0; transform-origin: top; }
-#story::after { bottom: 0; transform-origin: bottom; }
+#story::before, #story::after, #tale::before, #tale::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: #0c0f1c; animation: bar-in 0.4s var(--ease) both; }
+#story::before, #tale::before { top: 0; transform-origin: top; }
+#story::after, #tale::after { bottom: 0; transform-origin: bottom; }
+#tale { z-index: 12; background: #0b102299; }
+#tale .story-box:focus { outline: none; }
+#tale.narrated .story-name { background: #3f5f9e; }
+#tale.narrated .story-text { font-style: italic; }
+.story-face { position: absolute; right: 22px; bottom: calc(100% - 14px); width: 88px; height: 88px; image-rendering: pixelated; background: var(--paper); border: var(--line); border-radius: 14px; box-shadow: var(--drop); }
+.story-face[hidden] { display: none; }
 @keyframes bar-in { from { transform: scaleY(0); } }
 .story-box { position: relative; z-index: 1; width: min(760px, calc(100vw - 24px)); margin-bottom: calc(7vh + 14px); padding: 18px 22px 14px; background: var(--paper); border: var(--line); border-radius: 14px; box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 7px #5a8ac8, var(--drop); }
 .story-name { position: absolute; top: -14px; left: 18px; padding: 2px 14px; font-size: 13px; font-weight: 800; color: #fff; background: var(--red); border: var(--line); border-radius: 999px; }
@@ -37,5 +43,5 @@ body.in-lesson #top { visibility: hidden; }
   #coach p { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #story::before, #story::after, #point::before { animation: none; }
+  #story::before, #story::after, #tale::before, #tale::after, #point::before { animation: none; }
 }

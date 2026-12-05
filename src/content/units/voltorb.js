@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#ffd84a',
   evolvesTo: { unit: 'electrode', level: 30 },
-  hp: 334,
   speed: 3.53,
-  power: 0.78, // attack and healing multiplier
   basic: 'sparkShot',
   skills: ['thunderShock', 'thunderbolt', 'thunderWave'],
 };

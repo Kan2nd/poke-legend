@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'rare', // of the egg it hatches from
   color: '#ff8a3d',
-  hp: 434,
   speed: 3.44,
-  power: 0.97, // attack and healing multiplier
   basic: 'fireFang',
   skills: ['ember', 'flamethrower', 'fireSpin'],
 };

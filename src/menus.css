@@ -305,6 +305,10 @@
 .menu .slot-btn.empty { border-style: dashed; color: var(--ink-soft); justify-content: center; }
 
 /* the five base stats from the games */
+.role-card { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 7px 10px; background: var(--paper-2); border: 2px solid var(--ink); border-radius: 10px; }
+.role-card b { font-weight: 900; text-transform: uppercase; }
+.role-card .good { color: #1f7a38; font-weight: 800; }
+.role-card .bad { color: #b3331f; font-weight: 800; }
 dl.stats.sides { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 dl.stats.sides dt { font-size: 10px; white-space: nowrap; }
 dl.stats.sides dd { font-size: 15px; }

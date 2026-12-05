@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#ff93c9',
   evolvesTo: { unit: 'noctowl', level: 20 },
-  hp: 335,
   speed: 2.86,
-  power: 0.71, // attack and healing multiplier
   basic: 'tackle',
   skills: ['tackle', 'peck', 'confusion'],
 };

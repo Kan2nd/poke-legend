@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#6fdc7a',
   evolvesTo: { unit: 'skiploom', level: 18 },
-  hp: 303,
   speed: 2.86,
-  power: 0.70, // attack and healing multiplier
   basic: 'leafShot',
   skills: ['megaDrain', 'tackle', 'bodySlam'],
 };

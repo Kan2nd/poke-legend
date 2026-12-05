@@ -18,6 +18,9 @@ import { homesFor, poolKit, wadesOf, DWELLERS } from '../src/content/habitats.js
 import { enemyEntry, ENEMIES } from '../src/content/enemies.js';
 import { CANDIES, denLevels } from '../src/content/candy.js';
 import { loadCampaign } from './content.mjs';
+import { attackFactor, guardFactor } from '../src/content/stats.js';
+import { PERKS } from '../src/content/classes.js';
+import { PROLOGUE, SCENES as STORY } from '../src/content/story.js';
 
 const units = await loadUnits();
 const levels = await loadLevels();
@@ -727,6 +730,37 @@ test('winning a den pays candy, and candy levels up one Pokemon', () => {
   assert.equal(p.useCandy('charmander', 'cake'), null);
   p.data.pokemon.charmander.level = GROWTH.maxLevel;
   assert.equal(p.useCandy('charmander', 's'), null, 'nothing is wasted at the top level');
+});
+
+test('HP and strength follow the base stats of the games', () => {
+  assert.ok(units.snorlax.hp > units.pikachu.hp * 2);
+  assert.ok(units.machamp.power > units.magikarp.power * 2);
+  assert.ok(units.machamp.power > units.pidgey.power);
+  assert.ok(units.charmeleon.hp > units.charmander.hp && units.charmeleon.power > units.charmander.power);
+  assert.ok(units.chansey.hp < units.snorlax.hp * 1.1, 'very high base HP counts for less');
+  // a move on the weaker side hits for less, and high Defense takes less of a physical hit
+  assert.ok(attackFactor(units.alakazam.dex, false) < attackFactor(units.alakazam.dex, true));
+  assert.ok(guardFactor(units.onix.dex, false) < 0.8 && guardFactor(units.onix.dex, true) > 1.2);
+});
+
+test('roles change how much punishment a Pokemon stands', () => {
+  assert.equal(roleOf(units.squirtle), 'tank');
+  assert.equal(roleOf(units.pikachu), 'assassin');
+  assert.ok(PERKS.tank.hp > 1.2 && PERKS.tank.taken < 1 && PERKS.tank.dealt < 1);
+  assert.ok(PERKS.assassin.hp < 0.8 && PERKS.assassin.crit >= 0.15);
+  assert.ok(units.squirtle.hp > units.pikachu.hp * 1.5);
+});
+
+test('every big zone has its scenes, and a scene is told once', () => {
+  assert.ok(PROLOGUE.length);
+  for (const area of new Set(levels.map((l) => l.areaId))) {
+    assert.ok(STORY[area]?.intro.length && STORY[area]?.outro.length, area);
+    for (const [speaker, text, unit] of [...STORY[area].intro, ...STORY[area].outro]) assert.ok(speaker && text && (!unit || units[unit]), `${area}: ${text}`);
+  }
+  const p = ready();
+  assert.equal(p.hasSeen('prologue'), false);
+  p.markSeen('prologue');
+  assert.equal(p.hasSeen('prologue'), true);
 });
 
 if (!process.exitCode) console.log(`OK: ${passed} save tests passed`);

@@ -7,9 +7,7 @@ export default {
   rarity: 'common', // of the egg it hatches from
   color: '#c7e05a',
   evolvesTo: { unit: 'kakuna', level: 7 },
-  hp: 295,
   speed: 2.87,
-  power: 0.7, // attack and healing multiplier
   basic: 'bugBite',
   skills: ['pinMissile', 'bugBuzz', 'sludgeBomb'],
 };

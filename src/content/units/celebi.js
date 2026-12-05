@@ -7,9 +7,7 @@ export default {
   rarity: 'mythical', // of the egg it hatches from
   healer: 'softHeal', // its basic action on a friend
   color: '#ff8fc0',
-  hp: 559,
   speed: 3.53,
-  power: 1.00, // attack and healing multiplier
   basic: 'confusion',
   skills: ['healPulse', 'lifeDew', 'psychic'],
 };

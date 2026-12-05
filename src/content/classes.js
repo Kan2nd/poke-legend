@@ -39,14 +39,29 @@ export function classOf(s) {
   return 'all-rounder';
 }
 
+// What a role does in battle. The game applies these to both sides, on top of each Pokemon's own
+// stats. hp: share of its HP; taken / dealt: of every hit; physical / special: of that kind of
+// move; crit: added chance; critPower: what a critical hit is worth; finish: extra damage to a foe
+// under half HP; drain: share of melee damage healed; haste: moves come round faster; walk: moves
+// faster; heal: of its healing; lure: how much nearer it seems to foes picking a target.
+export const PERKS = {
+  tank: { hp: 1.35, taken: 0.8, dealt: 0.85, lure: 0.55 },
+  assassin: { hp: 0.75, crit: 0.2, critPower: 1.9, finish: 0.25, walk: 1.2 },
+  bruiser: { hp: 1.15, drain: 0.15 },
+  attacker: { physical: 1.2 },
+  caster: { hp: 0.85, special: 1.2, haste: 1.12 },
+  healer: { heal: 1.15 },
+  allrounder: { hp: 1.05, taken: 0.93, dealt: 1.07 },
+};
+
 export const ROLE_INFO = {
-  healer: { name: 'Healer', info: 'Drag it onto a friend to keep them healthy' },
-  tank: { name: 'Tank', info: 'Takes less damage; draws enemies to itself, taking even less while it does' },
-  assassin: { name: 'Assassin', info: 'Dashes straight to its target; lands more critical hits' },
-  bruiser: { name: 'Bruiser', info: 'Powers itself up, then trades blows' },
-  attacker: { name: 'Attacker', info: 'Powers up its physical moves' },
-  caster: { name: 'Caster', info: 'Powers up its special moves' },
-  allrounder: { name: 'All-rounder', info: 'No special trick' },
+  healer: { name: 'Healer', info: 'Heals 15% more. Pick who it looks after', good: 'Heals · +15% healing', bad: 'Hits softly' },
+  tank: { name: 'Tank', info: '+35% HP, takes 20% less, and foes go for it first', good: '+35% HP · takes 20% less · draws foes', bad: 'Deals 15% less' },
+  assassin: { name: 'Assassin', info: 'Frail but deadly: dashes in, often crits, finishes off the hurt', good: '+20% crits at ×1.9 · +25% vs foes under half HP · fast', bad: '25% less HP' },
+  bruiser: { name: 'Bruiser', info: '+15% HP and heals from the melee damage it deals', good: '+15% HP · heals 15% of melee damage', bad: 'Must get close' },
+  attacker: { name: 'Attacker', info: 'Physical moves hit 20% harder', good: '+20% physical damage', bad: 'No defensive trick' },
+  caster: { name: 'Caster', info: 'Special moves hit 20% harder and return sooner, but it is fragile', good: '+20% special damage · 12% faster moves', bad: '15% less HP' },
+  allrounder: { name: 'All-rounder', info: 'A little better at everything', good: '+5% HP · deals 7% more · takes 7% less', bad: 'No speciality' },
 };
 
 // The role a set of base stats plays.

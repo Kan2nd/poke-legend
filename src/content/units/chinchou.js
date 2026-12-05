@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#59a8ff',
   evolvesTo: { unit: 'lanturn', level: 27 },
-  hp: 382,
   speed: 3.09,
-  power: 0.79, // attack and healing multiplier
   basic: 'bubble',
   skills: ['hydroPump', 'sparkTouch', 'flail'],
 };

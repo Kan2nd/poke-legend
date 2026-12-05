@@ -29,6 +29,7 @@ that went wrong and had to be pointed out.
 
 | Mistake | Rule now |
 |---|---|
+| World-map routes ran as long slanted lines across the country, and zone markers hid town names. | Routes go straight across or straight down. A town where a marker stands gets no name; each other name gets a side (`MAPS` in `worldmap.js`) clear of every marker and button. Look at both regions. |
 | A class name already used by another stylesheet (`.tip`) threw a battle message off the screen, then restyled the loading screen's tip | Search every stylesheet before naming a class; give it a specific name. |
 
 ## Before saying a map is done

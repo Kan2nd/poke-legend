@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'rare', // of the egg it hatches from
   color: '#ffd84a',
-  hp: 434,
   speed: 3.6,
-  power: 0.95, // attack and healing multiplier
   basic: 'sparkShot',
   skills: ['thunderShock', 'thunderbolt', 'thunderWave'],
 };

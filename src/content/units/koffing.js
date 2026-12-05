@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#d08cff',
   evolvesTo: { unit: 'weezing', level: 35 },
-  hp: 358,
   speed: 2.67,
-  power: 0.82, // attack and healing multiplier
   basic: 'poisonTouch',
   skills: ['sludgeBomb', 'poisonJab', 'pinMissile'],
 };

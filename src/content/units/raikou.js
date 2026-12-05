@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'legendary', // of the egg it hatches from
   color: '#ffd84a',
-  hp: 513,
   speed: 3.73,
-  power: 1.04, // attack and healing multiplier
   radius: 0.7, // body size
   basic: 'sparkShot',
   skills: ['thunderShock', 'sparkTouch', 'bite'],

@@ -7,7 +7,7 @@ export default {
   name: 'Cinnabar Volcano',
   region: 'Kanto',
   info: 'Scorched rock surrounded by lava.',
-  map: [17, 37], // spot on the Kanto map
+  map: [25, 37], // spot on the Kanto map
   look: 'volcano', // scenery, from themes.js
   levels: [
     { name: 'Ash Trail', zones: [

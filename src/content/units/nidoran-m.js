@@ -7,9 +7,7 @@ export default {
   rarity: 'common', // of the egg it hatches from
   color: '#d08cff',
   evolvesTo: { unit: 'nidorino', level: 16 },
-  hp: 334,
   speed: 2.87,
-  power: 0.79, // attack and healing multiplier
   basic: 'poisonTouch',
   skills: ['sludgeBomb', 'poisonJab', 'pinMissile'],
 };

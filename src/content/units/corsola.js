@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#59a8ff',
-  hp: 456,
   speed: 2.66,
-  power: 0.84, // attack and healing multiplier
   basic: 'bubble',
   skills: ['bubbleBeam', 'ancientPower', 'spikeCannon'],
 };

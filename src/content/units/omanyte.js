@@ -7,9 +7,7 @@ export default {
   rarity: 'rare', // of the egg it hatches from
   color: '#d8c46a',
   evolvesTo: { unit: 'omastar', level: 40 },
-  hp: 354,
   speed: 2.67,
-  power: 0.93, // attack and healing multiplier
   basic: 'pebble',
   skills: ['rockTomb', 'powerGem', 'waterGun'],
 };

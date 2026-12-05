@@ -12,32 +12,35 @@ export const MAPS = {
   Kanto: {
     mainland: [[3, 4], [9, 2], [22, 3], [31, 2], [41, 2], [50, 1], [58, 4], [60, 11], [58, 18], [60, 24], [55, 30],
       [47, 31], [44, 28], [40, 29], [38, 32], [32, 29], [25, 31], [20, 33], [12, 31], [5, 30], [4, 24], [2, 15]],
-    island: { x: 17, y: 37.4, rx: 8, ry: 3.8 }, // Cinnabar
+    island: { x: 25, y: 37.4, rx: 8, ry: 3.8 }, // Cinnabar
+    // [x, y, side its name goes]; a town with no side is where a big zone's marker stands.
     towns: {
-      Pallet: [17, 30], Viridian: [17, 21], Pewter: [17, 8], Cerulean: [40, 8], Saffron: [39, 17],
-      Vermilion: [39, 25], Lavender: [52, 17], Fuchsia: [41, 30], Cinnabar: [13, 38], 'Indigo Plateau': [6, 6],
+      Pallet: [17, 31, 'right'], Viridian: [17, 19, 'right'], Pewter: [17, 7, 'above'], Cerulean: [40, 7, 'above'],
+      Saffron: [40, 16, 'left'], Fuchsia: [46, 28, 'below'], 'Indigo Plateau': [7, 4, 'right'],
     },
+    // Routes run straight across or straight down, as on the games' own town map.
     roads: [
-      [[17, 30], [17, 21], [17, 14], [17, 8]], [[17, 8], [24, 7], [31, 7], [40, 8]], [[40, 8], [47, 6]],
-      [[40, 8], [39, 17], [39, 25]], [[39, 17], [52, 17]], [[17, 21], [7, 18], [6, 6]], [[52, 17], [53, 27], [41, 30]],
+      [[17, 31], [17, 7]], [[17, 7], [50, 7]], [[40, 7], [40, 24]], [[40, 16], [52, 16]],
+      [[17, 19], [7, 19], [7, 4]], [[52, 16], [52, 28], [46, 28]],
     ],
-    sea: [[17, 31], [13, 36]],
-    lava: [[21, 37, 1.1], [14, 39.4, 0.8], [19, 40, 0.6]],
+    sea: [[17, 32], [17, 37], [22, 37]],
+    lava: [[30, 37, 1.1], [21, 39.4, 0.8], [29, 40, 0.6]],
   },
   Johto: {
     mainland: [[7, 3], [18, 1], [32, 2], [46, 1], [58, 4], [61, 12], [60, 22], [59, 31], [52, 34], [44, 34], [40, 39],
       [30, 40], [22, 36], [19, 30], [16, 27], [9, 25], [5, 20], [3, 10]],
     island: { x: 7.5, y: 35, rx: 6, ry: 3.8 }, // Cianwood
     towns: {
-      'New Bark': [53, 29], Cherrygrove: [40, 24], Violet: [39, 16], Azalea: [32, 35], Goldenrod: [21, 25],
-      Ecruteak: [19, 10], Olivine: [15, 20], Cianwood: [7, 35], Mahogany: [34, 11], Blackthorn: [53, 12],
+      'New Bark': [53, 28, 'below'], Cherrygrove: [39, 23, 'left'], Violet: [39, 16, 'right'], Azalea: [32, 36, 'below'],
+      Goldenrod: [21, 25, 'left'], Ecruteak: [19, 11, 'above'], Cianwood: [7, 35, 'above'], Mahogany: [34, 11, 'right'],
+      Blackthorn: [53, 12, 'above'],
     },
     roads: [
-      [[53, 29], [46, 28], [40, 24], [39, 16]], [[39, 16], [42, 24], [38, 31], [32, 35]], [[32, 35], [27, 31], [21, 25]],
-      [[21, 25], [20, 17], [19, 10]], [[19, 10], [15, 20]], [[19, 10], [26, 13], [34, 11]], [[34, 11], [35, 5]],
-      [[34, 11], [45, 9], [53, 12]], [[53, 12], [55, 20]],
+      [[53, 28], [39, 28]], [[39, 16], [39, 32], [37, 32], [37, 36], [27, 36], [27, 31], [21, 31], [21, 25], [19, 25], [19, 11]],
+      [[19, 19], [11, 19]], [[19, 11], [34, 11]], [[26, 11], [26, 14]], [[34, 11], [34, 5]],
+      [[34, 11], [41, 11], [41, 9], [53, 9], [53, 12], [55, 12], [55, 21]],
     ],
-    sea: [[14, 21], [8, 33]],
+    sea: [[11, 27], [11, 32], [8, 32], [8, 35]],
     lava: [],
   },
 };
@@ -135,25 +138,25 @@ export function drawWorldMap(region, areas) {
     }
   }
 
-  // roads between the towns
-  ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [width, color] of [[10, '#8a6a3c'], [6, '#f6dfa0']]) {
+  // routes between the towns: an edge, then the sandy way itself, square at the corners
+  const trace = (points) => {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * SIZE, y * SIZE));
+    ctx.stroke();
+  };
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
+  for (const [width, color] of [[16, '#8a6a3c'], [12, '#f6dfa0'], [4, '#fbecc0']]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
-    for (const road of roads) {
-      ctx.beginPath();
-      road.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * SIZE, y * SIZE));
-      ctx.stroke();
-    }
+    roads.forEach(trace);
   }
   // the sea route out to the island
-  ctx.strokeStyle = '#ffffffb0';
-  ctx.lineWidth = 3;
-  ctx.setLineDash([7, 7]);
-  ctx.beginPath();
-  ctx.moveTo(sea[0][0] * SIZE, sea[0][1] * SIZE);
-  ctx.lineTo(sea[1][0] * SIZE, sea[1][1] * SIZE);
-  ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#ffffffc0';
+  ctx.lineWidth = 6;
+  ctx.setLineDash([8, 6]);
+  trace(sea);
   ctx.setLineDash([]);
 
   // trees, rocks and posts, clear of roads, towns and the zone markers
@@ -163,7 +166,8 @@ export function drawWorldMap(region, areas) {
     return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) < 1.1;
   }));
   const busy = (x, y) => nearRoad(x, y) || areas.some((a) => Math.hypot(a.map[0] - x, a.map[1] - y) < 3.2)
-    || Object.values(towns).some(([tx, ty]) => Math.hypot(tx - x, ty - y) < 1.8);
+    || Object.values(towns).some(([tx, ty, side]) => Math.hypot(tx - x, ty - y) < 1.8
+      || (side === 'left' || side === 'right') && Math.abs(ty - y) < 1.2 && (side === 'left' ? tx - x : x - tx) > 0 && Math.abs(tx - x) < 8);
   const things = [];
   for (const area of areas) {
     const country = REGIONS[area.look] ?? REGIONS.route;
@@ -191,17 +195,24 @@ export function drawWorldMap(region, areas) {
     ctx.beginPath(); ctx.ellipse(x * SIZE, y * SIZE, r * SIZE, r * SIZE * 0.55, 0, 0, Math.PI * 2); ctx.fill();
   }
 
-  // town names
+  // towns: a red block on the route, with the name beside it
   ctx.font = '700 15px "Segoe UI", sans-serif';
-  ctx.textAlign = 'center';
   ctx.lineWidth = 4;
-  for (const [name, [x, y]] of Object.entries(towns)) {
-    ctx.fillStyle = '#d8302f';
-    ctx.fillRect(x * SIZE - 4, y * SIZE - 4, 8, 8);
-    ctx.strokeStyle = '#2a1c10';
-    ctx.strokeText(name, x * SIZE, y * SIZE + 19);
+  ctx.lineJoin = 'round';
+  const SIDES = { above: ['center', 0, -13], below: ['center', 0, 23], left: ['right', -13, 5], right: ['left', 13, 5] };
+  for (const [name, [x, y, side]] of Object.entries(towns)) {
+    ctx.fillStyle = '#2a1c10';
+    ctx.fillRect(x * SIZE - 9, y * SIZE - 9, 18, 18);
     ctx.fillStyle = '#fff6dc';
-    ctx.fillText(name, x * SIZE, y * SIZE + 19);
+    ctx.fillRect(x * SIZE - 7, y * SIZE - 7, 14, 14);
+    ctx.fillStyle = '#d8302f';
+    ctx.fillRect(x * SIZE - 5, y * SIZE - 5, 10, 10);
+    const [align, dx, dy] = SIDES[side];
+    ctx.textAlign = align;
+    ctx.strokeStyle = '#2a1c10';
+    ctx.strokeText(name, x * SIZE + dx, y * SIZE + dy);
+    ctx.fillStyle = '#fff6dc';
+    ctx.fillText(name, x * SIZE + dx, y * SIZE + dy);
   }
 
   const url = canvas.toDataURL();

@@ -79,9 +79,7 @@ export const RULES = {
   reviveBetweenZones: 0.5, // a fainted Pokemon comes back with this share
   critChance: 1 / 16,
   critBonus: 1.5,
-  assassinCrit: 0.1, // extra critical chance of your assassins
-  tankGuard: 0.88, // share of a hit your tanks take ...
-  tankTaunting: 0.65, // ... and while Follow Me or Rage Powder is drawing the enemy
+  tankTaunting: 0.75, // what a tank takes of a hit, on top of its guard, while Follow Me or Rage Powder draws the enemy
   foeGap: 0.65, // foes never stand closer than this, edge to edge
   allyGap: 0.3, // and friends keep this much between them, so sprites do not cover each other
   highGround: 1.15, // ranged damage when firing down from a ledge

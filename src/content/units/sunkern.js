@@ -7,9 +7,7 @@ export default {
   rarity: 'common', // of the egg it hatches from
   color: '#6fdc7a',
   evolvesTo: { unit: 'sunflora', level: 20 },
-  hp: 261,
   speed: 2.59,
-  power: 0.67, // attack and healing multiplier
   basic: 'leafShot',
   skills: ['gigaDrain', 'megaDrain', 'absorb'],
 };

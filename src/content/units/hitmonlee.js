@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'rare', // of the egg it hatches from
   color: '#ff7a6a',
-  hp: 404,
   speed: 3.36,
-  power: 1.05, // attack and healing multiplier
   radius: 0.58, // body size
   basic: 'karateChop',
   skills: ['dynamicPunch', 'closeCombat', 'bulkUp'],

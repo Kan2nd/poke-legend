@@ -7,9 +7,7 @@ export default {
   rarity: 'epic', // of the egg it hatches from
   evolvesTo: { unit: 'ivysaur', level: 16 },
   color: '#6fdc7a',
-  hp: 320,
   speed: 2.6,
-  power: 0.72, // attack and healing multiplier
   basic: 'vineWhip',
   skills: ['razorLeaf', 'sleepPowder', 'sludgeBomb'],
 };

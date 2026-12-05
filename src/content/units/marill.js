@@ -7,9 +7,7 @@ export default {
   rarity: 'common', // of the egg it hatches from
   color: '#59a8ff',
   evolvesTo: { unit: 'azumarill', level: 18 },
-  hp: 367,
   speed: 2.73,
-  power: 0.66, // attack and healing multiplier
   basic: 'bubble',
   skills: ['bubbleBeam', 'hydroPump', 'rollout'],
 };

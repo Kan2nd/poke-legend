@@ -8,9 +8,7 @@ export default {
   healer: 'softHeal', // its basic action on a friend
   color: '#ffb0dc',
   evolvesTo: { unit: 'clefable', level: 22 },
-  hp: 429,
   speed: 2.67,
-  power: 0.8, // attack and healing multiplier
   basic: 'fairyWind',
   skills: ['healPulse', 'lifeDew', 'moonblast'],
 };

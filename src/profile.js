@@ -56,6 +56,7 @@ export function createProfile({ units, levels = [], storage, random = Math.rando
     eggPity: 0,
     eggsGiven: 0, // how many eggs levels have given, for the guaranteed first one
     tutorialDone: false, // the first battle starts with it until it has been seen
+    seen: {}, // story scene -> true, once it has played
     supplies: { ...START_SUPPLIES }, // potions and the like: kind -> how many you carry
     items: {}, // item -> stars
     candies: {}, // EXP Candy: size -> how many you have
@@ -107,6 +108,7 @@ export function createProfile({ units, levels = [], storage, random = Math.rando
     base.supplies = Object.fromEntries(Object.entries(base.supplies).filter(([id, n]) => SUPPLIES[id] && n > 0).map(([id, n]) => [id, Math.floor(n)]));
     base.candies = Object.fromEntries(Object.entries(base.candies ?? {}).filter(([id, n]) => CANDIES[id] && n > 0).map(([id, n]) => [id, Math.floor(n)]));
     base.shelf = base.shelf?.filter((id) => families.includes(id)) ?? null;
+    base.seen = { ...base.seen };
     for (const id of Object.keys(base.items)) if (!ITEMS[id]) delete base.items[id];
     // Older saves counted clears of a whole area: give them that area's levels.
     for (const key of Object.keys(base.cleared)) {
@@ -181,6 +183,12 @@ export function createProfile({ units, levels = [], storage, random = Math.rando
     add(family);
     save();
     return true;
+  }
+
+  const hasSeen = (scene) => Boolean(data.seen[scene]);
+  function markSeen(scene) {
+    data.seen[scene] = true;
+    save();
   }
 
   function finishTutorial() {
@@ -637,7 +645,7 @@ export function createProfile({ units, levels = [], storage, random = Math.rando
   load();
   return {
     get data() { return data; },
-    families, owned, formOf, itemOf, chooseStarter, finishTutorial, evolutions, evolution, evolve, battleStats, addXp, awardEgg, hatch,
+    families, owned, formOf, itemOf, chooseStarter, finishTutorial, hasSeen, markSeen, evolutions, evolution, evolve, battleStats, addXp, awardEgg, hatch,
     candyCount, levelsCleared, denOpen, rewardDen, useCandy,
     supplyCount, addSupply, useSupply, buySupply, sellSupply, sellItem,
     timesCleared, unlocked, setDev, lendAll, lent, has, earn, rewardZone, setTeam, canHold, equip, holderOf, moveList, movesOf, setMove, buyTM, shelf, refreshShelf, buyPokemon, openBox, reset, save,

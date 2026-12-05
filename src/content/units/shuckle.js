@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'rare', // of the egg it hatches from
   color: '#c7e05a',
-  hp: 595,
   speed: 2.26,
-  power: 0.71, // attack and healing multiplier
   basic: 'bugBite',
   skills: ['wrap', 'constrict', 'bodySlam'],
 };

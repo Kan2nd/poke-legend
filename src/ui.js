@@ -1,6 +1,6 @@
 // Battle HUD: team cards, move buttons, health bars, floating text and the zone prompt.
 import * as THREE from 'three';
-import { MOVES, PACE, TYPE_COLORS, SELF_KINDS, effectiveness, verdict, ROLE_INFO, roleOf, categoryOf } from './content/index.js';
+import { MOVES, PACE, TYPE_COLORS, SELF_KINDS, effectiveness, verdict, ROLE_INFO, roleOf, categoryOf, guardFactor } from './content/index.js';
 import { itemTile, moveIcon, title, typeChips } from './icons.js';
 import { CATEGORY_NAMES } from './symbols.js';
 import { STATUS } from './game.js';
@@ -25,6 +25,7 @@ export function createUI(camera) {
   const bars = new Map();
   let members = [];
   let moveButtons = [];
+  let picks = []; // the healer's choice of friends
   let shownHero = null;
   let bannerTimer = null;
   let ordered = false; // has the player given any order yet?
@@ -150,7 +151,37 @@ export function createUI(camera) {
       slot.innerHTML = `<kbd>${'QWE'[index]}</kbd><span>${later ? `<strong>${MOVES[later.move].name}</strong><em>Learned at Lv ${later.level}</em>` : '<strong>No move</strong><em>Nothing more to learn</em>'}</span>`;
       return slot;
     });
-    panel.replaceChildren(heading, ...moveButtons.map((m) => m.button), ...empty);
+    picks = shownHero.def.healer ? healPicks(game, shownHero) : [];
+    const picker = [];
+    if (picks.length) {
+      const box = document.createElement('div');
+      box.className = 'heal-pick';
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', `Who ${shownHero.name} heals`);
+      box.innerHTML = '<span>Who to heal</span><div></div>';
+      box.lastChild.append(...picks.map((p) => p.button));
+      picker.push(box);
+    }
+    panel.replaceChildren(heading, ...picker, ...moveButtons.map((m) => m.button), ...empty);
+  }
+
+  // A button for each friend (the healer itself too), and one to leave the choice to it.
+  function healPicks(game, healer) {
+    const make = (friend, label, inner) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = friend ? 'pick-face' : 'pick-auto';
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.innerHTML = inner;
+      button.addEventListener('click', () => (friend ? game.assist(healer, friend) : game.autoAssist(healer)));
+      return { friend, button, fill: button.querySelector('i i') };
+    };
+    return [
+      make(null, 'Auto: heal whoever is hurt the most', 'Auto'),
+      ...game.heroes.map((friend) => make(friend, friend === healer ? `Heal itself (${friend.name})` : `Heal ${friend.name}`,
+        `<img src="/sprites/${friend.dex}/portrait.png" alt="" draggable="false"><i><i></i></i>`)),
+    ];
   }
 
   // Draws one icon's recharge; flashes it the moment the move comes back.
@@ -179,6 +210,7 @@ export function createUI(camera) {
     const target = hero.queued?.target ?? hero.target;
     if (target && !target.dead) return `${hero.moving ? 'Closing in on' : 'Attacking'} ${target.name}`;
     if (hero.destination) return 'Moving';
+    if (hero.autoHeal) return 'Watching the team';
     return hero.inGrass ? 'Hidden in tall grass' : 'Waiting for orders';
   }
 
@@ -199,7 +231,7 @@ export function createUI(camera) {
     else if (tip) text = tip;
     else if (game.state === 'playing' && hero?.armed) text = `${MOVES[hero.armed].name}: click an enemy (Esc cancels)`;
     else if (game.state === 'playing' && !ordered) text = 'Drag a Pokémon onto an enemy or the floor';
-    else if (game.state === 'playing' && hero?.def.healer && !hero.ally) text = `Drag ${hero.name} onto a friend (or their card) to heal them`;
+    else if (game.state === 'playing' && hero?.def.healer && !hero.ally && !hero.autoHeal) text = `Pick who ${hero.name} heals under "Who to heal", or drag it onto a friend`;
     setText(hint, text);
     hint.classList.toggle('urgent', Boolean(hero?.armed) || Boolean(note));
     hint.classList.toggle('advice', Boolean(tip) && text === tip); // (.tip is the title screen's)
@@ -223,13 +255,17 @@ export function createUI(camera) {
     const result = matchup(moveId, enemy.types);
     const far = enemy.perch ? game?.outOfReach(hero, enemy, moveId) : null;
     const key = `${hero.dex}${moveId}${enemy.dex}${far ?? ''}`;
+    // How the foe's Defense or Sp. Def meets this move.
+    const side = MOVES[moveId].special ? 'special' : 'physical';
+    const guard = MOVES[moveId].power > 0 ? guardFactor(enemy.dex, MOVES[moveId].special) : 1;
     if (box.dataset.key !== key) {
       box.dataset.key = key;
       box.innerHTML = `
         <strong>${enemy.name}</strong>
-        <span class="types">${typeChips(enemy.types)}</span>
+        <span class="types">${typeChips(enemy.types)}${enemy.role ? `<i class="role">${ROLE_INFO[enemy.role].name}</i>` : ''}</span>
         <span>${hero.name}: ${MOVES[moveId].name}</span>
-        ${far ? `<em class="immune">${far} Melee can't reach</em>` : result ? `<em class="${result.kind}">${result.text}</em>` : ''}`;
+        ${far ? `<em class="immune">${far} Melee can't reach</em>` : result ? `<em class="${result.kind}">${result.text}</em>` : ''}
+        ${guard >= 1.15 ? `<em class="super">Weak guard against ${side} moves</em>` : guard <= 0.87 ? `<em class="weak">Tough against ${side} moves</em>` : ''}`;
     }
     box.hidden = false;
     const left = x + 18 + box.offsetWidth > window.innerWidth ? x - 18 - box.offsetWidth : x + 18;
@@ -280,6 +316,15 @@ export function createUI(camera) {
     }
 
     if (game.selected && game.selected !== shownHero) buildMoves(game);
+    for (const { friend, button, fill } of picks) {
+      const chosen = friend ? !shownHero.autoHeal && shownHero.ally === friend : Boolean(shownHero.autoHeal);
+      button.setAttribute('aria-pressed', String(chosen));
+      button.disabled = shownHero.dead || Boolean(friend?.dead);
+      if (!friend) continue;
+      button.classList.toggle('tended', Boolean(shownHero.autoHeal) && shownHero.ally === friend);
+      fill.style.width = `${(friend.hp / friend.maxHp) * 100}%`;
+      fill.classList.toggle('low', friend.hp < friend.maxHp * 0.3);
+    }
     const target = shownHero?.target && !shownHero.target.dead ? shownHero.target : null;
     for (const item of moveButtons) {
       const left = recharge(item, shownHero);
@@ -324,6 +369,7 @@ export function createUI(camera) {
   function clearMoves() {
     el('moves').replaceChildren();
     moveButtons = [];
+    picks = [];
     shownHero = null;
   }
 

@@ -8,9 +8,7 @@ export default {
   baby: true, // grows into a Pokemon of another line
   color: '#ffd84a',
   evolvesTo: { unit: 'electabuzz', level: 30 },
-  hp: 339,
   speed: 3.46,
-  power: 0.83, // attack and healing multiplier
   basic: 'sparkShot',
   skills: ['thunderbolt', 'thunderPunch', 'quickAttack'],
 };

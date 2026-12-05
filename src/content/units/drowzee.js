@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#ff8fc0',
   evolvesTo: { unit: 'hypno', level: 26 },
-  hp: 415,
   speed: 2.76,
-  power: 0.75, // attack and healing multiplier
   basic: 'zenHeadbutt',
   skills: ['psychic', 'psybeam', 'hypnosis'],
 };

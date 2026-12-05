@@ -2,7 +2,7 @@
 import {
   UNITS, MOVES, LEVELS, AREAS, ITEMS, RARITIES, MAX_STARS, BOXES, GROWTH, FORMATION, DIFFICULTIES, THEMES, describeItem, isRanged,
   STARTERS, EGGS, EGG_CONTENTS, HATCH, TMS, POKEMON_SHOP, SUPPLIES, TYPE_COLORS, canUseTM, ABILITIES, abilityOf, mobilityOf,
-  BASE_STATS, ROLE_INFO, CLASSES, classOf, roleOf, moveSide, CANDIES, DENS,
+  BASE_STATS, ROLE_INFO, CLASSES, classOf, roleOf, PERKS, attackFactor, guardFactor, moveSide, CANDIES, DENS,
 } from './content/index.js';
 import { trainingStats, allMovesOf } from './profile.js';
 import { basicOf, autoSkills, learnset } from './content/learnsets.js';
@@ -24,10 +24,27 @@ function statSheet(unit) {
   const s = BASE_STATS[unit.dex];
   if (!s) return '';
   const [hp, atk, def, spa, spd, spe] = s;
-  return `<p class="ability"><b>${ROLE_INFO[roleOf(unit)].name}</b> ${ROLE_INFO[roleOf(unit)].info}</p>
+  const role = ROLE_INFO[roleOf(unit)];
+  return `<p class="role-card"><b>${role.name}</b><span class="good">▲ ${role.good}</span><span class="bad">▼ ${role.bad}</span></p>
     <p class="ability"><b>${CLASSES[classOf({ hp, atk, def, spa, spd, spe })][0]}</b> ${CLASSES[classOf({ hp, atk, def, spa, spd, spe })][1]}</p>
+    <h4>Base stats from the games</h4>
     <dl class="stats sides">${[['Attack', atk], ['Defense', def], ['Sp. Atk', spa], ['Sp. Def', spd], ['Speed', spe]]
     .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+}
+// What its stats and role come to in battle: how hard each side hits, and what it takes of a hit.
+function battleSheet(stats) {
+  const perk = PERKS[roleOf(stats)];
+  const hit = (special) => Math.round(stats.power * attackFactor(stats.dex, special) * (perk.dealt ?? 1) * ((special ? perk.special : perk.physical) ?? 1) * 100);
+  const taken = (special) => Math.round(guardFactor(stats.dex, special) * (perk.taken ?? 1) * (1 - (stats.bonus?.defense ?? 0)) * 100);
+  const cell = (name, value, hint) => `<div title="${hint}"><dt>${name}</dt><dd>${value}</dd></div>`;
+  return `<dl class="stats">
+    ${cell('HP', stats.hp, 'From base HP, level, stars, item and role')}
+    ${cell('Physical hit', hit(false), 'Strength of its physical moves, from Attack')}
+    ${cell('Special hit', hit(true), 'Strength of its special moves, from Sp. Atk')}
+    ${cell('Takes phys.', `${taken(false)}%`, 'Share of a physical hit it takes, from Defense. Lower is tougher')}
+    ${cell('Takes spec.', `${taken(true)}%`, 'Share of a special hit it takes, from Sp. Def. Lower is tougher')}
+    ${cell('Walks', (stats.speed * (perk.walk ?? 1)).toFixed(1), 'How fast it moves across the field')}
+  </dl>`;
 }
 const candyList = (drop) => Object.entries(drop).map(([kind, n]) => `<span class="candy-chip" title="${CANDIES[kind].name}: ${CANDIES[kind].xp} XP each">${candyIcon(CANDIES[kind])}<b>×${n}</b></span>`).join('');
 // The Pokedex, a part for each region, in Pokedex order.
@@ -37,7 +54,7 @@ const DEX = [['Kanto', ALL_UNITS.filter((u) => u.dex <= '0151')], ['Johto', ALL_
 const HELP = [
   ['Attack', 'Drag one of your Pokémon onto an enemy. Melee Pokémon walk up to it, ranged ones fire from where they stand.'],
   ['Move', 'Drag a Pokémon to a spot on the ground, or select it and click the spot.'],
-  ['Heal', 'Drag a healer onto a friend, or onto their card at the bottom.'],
+  ['Heal', 'Select a healer and pick a face under “Who to heal” (or Auto). You can also drag it onto a friend or their card.'],
   ['Skills', 'Keys Q, W and E use the moves of the selected Pokémon. A young one starts with a few weak moves and learns the stronger ones as it levels. Keys 1 to 4 pick a Pokémon.'],
   ['Scenery', 'Break rocks and bushes for coins and potions. Tall grass hides and protects, and fire burns it away.'],
   ['Potions', 'Drag a potion from the tray at the top left onto a Pokémon or its card (or click the potion, then the Pokémon). A Revive wakes a fainted one.'],
@@ -80,7 +97,7 @@ const SORTS = [['caught', 'As caught'], ['level', 'Level'], ['name', 'Name'], ['
 const sameButton = (button) => Object.entries(button.dataset)
   .map(([key, value]) => `[data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(value)}"]`).join('');
 
-export function createMenu({ profile, polish, onStart, onTrain, onShow, onArea, onQuit, onTutorial }) {
+export function createMenu({ profile, polish, onStart, onTrain, onShow, onArea, onQuit, onTutorial, onStory }) {
   const root = document.getElementById('screen');
   let screen = 'home';
   let focus = null; // family shown on the Team screen
@@ -429,8 +446,7 @@ export function createMenu({ profile, polish, onStart, onTrain, onShow, onArea, 
         <div class="xp"><div class="bar"><i style="width:${mine.level >= GROWTH.maxLevel ? 100 : (mine.xp / need) * 100}%"></i></div>
           <small>${mine.level >= GROWTH.maxLevel ? 'Max level' : `${mine.xp} / ${need} XP to Lv ${mine.level + 1}`}</small></div>
         ${candyRows(mine)}
-        <dl class="stats"><div><dt>HP</dt><dd>${stats.hp}</dd></div><div><dt>Power</dt><dd>${Math.round(stats.power * 100)}</dd></div>
-          <div><dt>Walks</dt><dd>${stats.speed.toFixed(1)}</dd></div></dl>
+        ${battleSheet(stats)}
         ${statSheet(unit)}
         <h4>Moves</h4>
         <ul class="moves-list basic"></ul>
@@ -857,6 +873,7 @@ export function createMenu({ profile, polish, onStart, onTrain, onShow, onArea, 
     }
     if (box) { open(box); return; }
 
+    if (action === 'story') { onStory(area.id); return; }
     if (action === 'team') {
       const team = profile.data.team;
       if (!team.includes(focus)) {

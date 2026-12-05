@@ -14,10 +14,12 @@ import { createTraining } from './training.js';
 import { createSound } from './sound.js';
 import { createLoading } from './loading.js';
 import { createPolish } from './polish.js';
+import { createStory } from './story.js';
+import { PROLOGUE, SCENES } from './content/story.js';
 import { createFocus } from './focus.js';
 import { createSupplies } from './supplies.js';
 import { createTutorial, PRACTICE } from './tutorial.js';
-import { UNITS, LEVELS, enemyDef, enemyEntry, validate } from './content/index.js';
+import { UNITS, AREAS, LEVELS, enemyDef, enemyEntry, validate } from './content/index.js';
 import { DWELLERS } from './content/habitats.js';
 
 const el = (id) => document.getElementById(id);
@@ -128,7 +130,12 @@ async function start() {
         if (game.lesson) return; // the coach takes it from here
         if (!won) sound.play('lose');
         const summary = { ...run, level: game.level, won, levelUps: [...run.levelUps.values()] };
-        setTimeout(() => { leave(); menu.showResult(summary); }, won ? 1400 : 1000);
+        setTimeout(() => {
+          leave();
+          menu.showResult(summary);
+          const { areaId, last, den } = summary.level;
+          if (won && last && !den) story.once(`${areaId}:outro`, SCENES[areaId]?.outro, cast());
+        }, won ? 1400 : 1000);
       },
     },
   });
@@ -186,10 +193,34 @@ async function start() {
     tutorial.begin();
   }
 
-  // The first level you ever play is preceded by the tutorial.
-  const play = (level, difficulty) => (profile.data.tutorialDone
-    ? startLevel(level, difficulty)
-    : startTutorial(() => startLevel(level, difficulty)));
+  // Who a scene speaks of, and whose portraits it shows.
+  const cast = () => ({
+    partner: profile.data.pokemon[profile.data.starter] ? profile.formOf(profile.data.starter).name : undefined,
+    dexOf: (unit) => UNITS[unit].dex,
+  });
+
+  // The first level you ever play is preceded by the tutorial (where Oak introduces himself),
+  // then by whatever of the story has not been told yet.
+  const play = async (level, difficulty) => {
+    if (story.open) return;
+    if (!profile.data.tutorialDone) { await startTutorial(() => play(level, difficulty)); return; }
+    if (!level.den) {
+      await story.once('prologue', PROLOGUE, cast());
+      await story.once(`${level.areaId}:intro`, SCENES[level.areaId]?.intro, cast());
+    }
+    await startLevel(level, difficulty);
+  };
+
+  // An area's scenes again, from its screen.
+  const retell = (areaId) => {
+    const area = AREAS.find((a) => a.id === areaId);
+    const finished = ['easy', 'medium', 'hard'].some((d) => profile.timesCleared(area.levels.at(-1).id, d));
+    story.play([
+      ...(areaId === AREAS[0].id ? PROLOGUE : []),
+      ...(SCENES[areaId]?.intro ?? []),
+      ...(finished ? SCENES[areaId]?.outro ?? [] : []),
+    ], cast());
+  };
 
   // The training ground: team is a list of battle stats; nothing is saved.
   async function startTraining(team, look) {
@@ -219,7 +250,8 @@ async function start() {
     arena.setLook('route');
   }
 
-  const menu = createMenu({ profile, polish, onQuit: launcher?.quit, onStart: play, onTrain: startTraining, onTutorial: () => startTutorial(() => menu.show('help')), onShow: () => { drag = null; }, onArea: (look, areaId) => arena.setLook(look, 0, false, 0, areaId) });
+  const menu = createMenu({ profile, polish, onQuit: launcher?.quit, onStart: play, onTrain: startTraining, onStory: retell, onTutorial: () => startTutorial(() => menu.show('help')), onShow: () => { drag = null; }, onArea: (look, areaId) => arena.setLook(look, 0, false, 0, areaId) });
+  const story = createStory({ profile, sound });
   tutorial = createTutorial({ game, ui, field: () => arena.field() });
   const training = createTraining({ game, onLeave: () => { leave(); menu.show('training'); } });
   supplies = createSupplies({ game, profile, ui, fieldHeroAt: (event, includeDead) => unitAt(event, game.heroes, 14, includeDead) });

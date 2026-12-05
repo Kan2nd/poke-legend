@@ -109,12 +109,33 @@ screen, and only a few a second in a menu or when paused. It asks for the low-po
   Legendary guarantees one. A duplicate adds a star (+5% HP and attack) and experience.
 - **Pokémon:** everything of Kanto and Johto (#1 to #251) can be had, plus a few relatives (Happiny, Riolu,
   Ralts, Munchlax and so on). Johto's baby Pokémon grow into the Kanto lines (Pichu into Pikachu).
-- **Roles and stats:** every Pokémon is a tank, healer, assassin, bruiser, attacker, caster or all-rounder
-  (shown on its card and the Team screen), worked out from its base stats. Physical moves meet Defense and
-  special moves meet Sp. Def. Each role brings a move of its own: tanks Follow Me or Rage Powder, assassins
-  a dashing strike (Shadow Sneak, Quick Attack, Extreme Speed), attackers a setup move such as Swords Dance.
-  These go beyond the games' learn lists.
-- **Speed:** raising Speed (Agility and the like) makes a Pokémon walk, wind up and strike faster.
+- **Stats:** HP and damage come from the games' base stats (our own formulas, in `src/content/stats.js`).
+  - **HP** grows with base HP (past 100 it counts for less, so Chansey does not out-last every tank).
+  - **Attack** sets how hard physical moves hit, **Sp. Atk** how hard special moves do.
+  - **Defense** and **Sp. Def** set how much of a physical or special hit is taken. Pointing at an enemy says
+    when its guard against your move is weak or tough.
+  - **Speed** makes moves come round sooner or later; a healer's healing also uses its Sp. Def.
+  - The Team screen shows what they come to: HP, physical and special hit, share of each hit taken.
+- **Roles:** every Pokémon is one of these (on its card and the Team screen), worked out from its base stats.
+  Enemies have them too.
+
+  | Role | Good | Bad |
+  |---|---|---|
+  | Tank | +35% HP, takes 20% less, foes go for it first | Deals 15% less |
+  | Assassin | +20% critical hits at ×1.9, +25% against foes under half HP, walks faster | 25% less HP |
+  | Bruiser | +15% HP, heals 15% of its melee damage | Must get close |
+  | Attacker | Physical moves +20% | No defensive trick |
+  | Caster | Special moves +20%, moves come round 12% faster | 15% less HP |
+  | Healer | Heals 15% more | Hits softly |
+  | All-rounder | +5% HP, deals 7% more, takes 7% less | No speciality |
+
+  Each role also brings a move of its own: tanks Follow Me or Rage Powder, assassins a dashing strike
+  (Shadow Sneak, Quick Attack, Extreme Speed), attackers a setup move such as Swords Dance.
+- **Speed changes:** raising Speed (Agility and the like) makes a Pokémon walk, wind up and strike faster.
+- **Story:** a star broke apart over Mt. Silver, and the strongest Pokémon of each big zone has been
+  unsettled by a piece of it. You calm them, Kanto then Johto. A short scene plays the first time you set out
+  in a big zone and when you first clear it; **Story** on the level path tells that zone's again. Enter or a
+  click turns the page, Esc skips. The story is this project's own (`src/content/story.js`).
 - **Main menu:** a title screen with your team on it. Adventure, Team, Bag and Shop on the left; Pokédex,
   Eggs, Training, How to play and Erase save on the right.
 - **Adventure:** two maps, Kanto and then Johto, with eight big zones each (the buttons in the map's lower
@@ -189,8 +210,10 @@ attacks do nothing to the Ghosts of Lavender Tower.
 - Drag a Pokémon (or its card) onto an enemy to attack: melee goes to it, ranged fires from a distance.
 - Drag it onto the floor to move. With one selected, a click on an enemy or the floor does the same.
 - A Pokémon with no order fights back at the first enemy that attacks it.
-- **Healers** (Happiny line, Clefairy line, Jigglypuff line, Mew): drag one onto a friend or the friend's
-  card and it keeps healing them, walking over if needed. Drag it onto an enemy to attack instead.
+- **Healers** (Happiny line, Clefairy line, Jigglypuff line, Mew, and a few others): select one and pick a
+  face under **Who to heal**; it keeps healing that friend, walking over if needed, and its healing skill
+  goes there too. **Auto** looks after whoever is hurt the most. You can also drag it onto a friend or their
+  card. Drag it onto an enemy to attack instead.
 - A white ring marks the selected Pokémon and a gold dashed one the enemy you point at. Enemies stand
   still while they charge a skill.
 - Keys 1–4 select (the number is on each card), Q W E use moves. An attack move with no target waits for you to click one (Esc or right-click cancels).
@@ -221,7 +244,11 @@ Everything you would tweak is in `src/content`.
 
 | Want to | Do this |
 |---|---|
-| Change a Pokémon's HP, speed, types, moves or evolution level | Edit its file in `units/` |
+| Change a Pokémon's speed, types, moves or evolution level | Edit its file in `units/` |
+| How base stats turn into HP, damage and guard | `src/content/stats.js` |
+| What each role does in battle | `PERKS` in `classes.js` |
+| The story and who says what | `src/content/story.js` |
+| The routes and town names on the world maps | `MAPS` in `src/worldmap.js` |
 | Add a Pokémon | Add unit file(s), run `npm run assets`, and give a new team line a signature item |
 | Add or rebalance a move | Edit `moves.js` or `gameMoves.js` (the moves added for the learn lists) |
 | Change which moves a Pokémon learns, or when | Add `learn: [['hydroPump', 8]]` (move, level) to its unit file; `gameLearnsets.js` is generated |
@@ -271,9 +298,7 @@ export default {
   rarity: 'epic',           // of that egg
   color: '#ff8a3d',
   evolvesTo: { unit: 'charmeleon', level: 16 }, // leave out on the last form
-  hp: 280,
-  speed: 3.2,
-  power: 0.72,              // attack and healing multiplier
+  speed: 3.2,               // walking speed (HP and strength come from baseStats.js)
   basic: 'scratch',         // attack it repeats, if it knows it at level 1 (see Moves above)
   skills: ['ember', 'metalClaw', 'dragonClaw'], // its default moves: used as an enemy, the weak ones from level 1
 };

@@ -6,9 +6,7 @@ export default {
   playable: true,
   rarity: 'common', // of the egg it hatches from
   color: '#c7e05a',
-  hp: 382,
   speed: 3.46,
-  power: 0.86, // attack and healing multiplier
   radius: 0.58, // body size
   basic: 'bugBite',
   skills: ['wingAttack', 'uproar', 'quickAttack'],

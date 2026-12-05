@@ -2,6 +2,28 @@
 
 Newest first. Add an entry after each change. How to run and play is in `README.md`.
 
+## 2026-12-04: stats that matter, roles with teeth, choosing who to heal, a story, straighter world maps
+
+**Asked for:** HP and damage reviewed so base stats are not irrelevant; classes that really matter (frail
+assassins, tankier tanks, still tied to each one's stats); pick on screen whom a healer heals; more story with
+dialogue and a backstory; world-map lines that look normal.
+
+**Done**
+- HP, physical and special strength, guard and recharge now come from base stats (`src/content/stats.js`);
+  the hand-set `hp` and `power` lines are gone from all 258 unit files.
+- Role effects (`PERKS` in `classes.js`) on both sides; foes go for tanks. Shown on the Team screen, with the
+  aim card saying when a foe's guard is weak or tough.
+- **Who to heal** picker with HP bars and **Auto** (`ui.js`, `game.autoAssist`).
+- Story: prologue and a scene before and after each of the 16 big zones (`src/content/story.js`,
+  `src/story.js`), replayed from **Story** on the level path. Seen scenes are saved.
+- World maps: routes run straight, town names clear of markers, Cinnabar moved right of the region buttons.
+
+**Checked:** `npm test` (47), `npm run check`, `npm run build`. In the browser with saving blocked: picker,
+aim card, Team screen, scenes, tutorial, both maps; auto-played levels against the previous version (about as
+hard on medium). One run of 2-8 on Hard was lost where the previous version held out, so Hard may be a
+little tougher now.
+
+
 ## 2026-12-04: credits completed, pushed to GitHub
 
 **Asked for:** commit and push, crediting everything used. `CREDITS.md` (and its generator,

@@ -7,9 +7,7 @@ export default {
   rarity: 'epic', // of the egg it hatches from
   color: '#6fdc7a',
   evolvesTo: { unit: 'bayleef', level: 16 },
-  hp: 363,
   speed: 2.79,
-  power: 0.77, // attack and healing multiplier
   basic: 'leafShot',
   skills: ['solarBeam', 'razorLeaf', 'bodySlam'],
 };

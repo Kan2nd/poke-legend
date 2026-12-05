@@ -7,9 +7,7 @@ export default {
   rarity: 'uncommon', // of the egg it hatches from
   color: '#ff8a3d',
   evolvesTo: { unit: 'arcanine', level: 25 },
-  hp: 372,
   speed: 3,
-  power: 0.84, // attack and healing multiplier
   basic: 'fireFang',
   skills: ['ember', 'flamethrower', 'fireSpin'],
 };
