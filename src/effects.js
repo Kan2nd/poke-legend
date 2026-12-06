@@ -6,6 +6,7 @@ import { PACE } from './content/battle.js';
 import { PIXEL, pixelTexture } from './sprites.js';
 import { canvasTexture } from './arena.js';
 import { objectStrip } from './objects.js';
+import { createClassFx } from './classFx.js';
 
 const FPS = PACE.effectFps;
 
@@ -57,6 +58,7 @@ function describe(img, file, fit = null) {
 }
 
 export async function createEffects(scene) {
+  const roles = createClassFx(scene);
   const sheets = {};
   await Promise.all(Object.entries(ANIMS).map(async ([name, value]) => {
     const file = animFile(value);
@@ -397,12 +399,14 @@ export async function createEffects(scene) {
       return false;
     });
     active = keep.concat(active); // done() may have added new effects
+    roles.update(dt);
   }
 
   function clear() {
+    roles.clear();
     active.forEach(remove);
     active = [];
   }
 
-  return { run, impact, rustle, ignite, shatter, warn, dirt, dust, ripple, update, clear };
+  return { run, impact, rustle, ignite, shatter, warn, dirt, dust, ripple, roles, update, clear };
 }

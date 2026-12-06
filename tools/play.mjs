@@ -98,6 +98,11 @@ function serveBuilding(req, res) {
     fs.createReadStream(path.join(root, 'public', 'loading.css')).pipe(res);
     return;
   }
+  // Only a page gets the waiting page; a picture or script asked for meanwhile gets "try again later".
+  if (!(req.headers.accept ?? '').includes('text/html')) {
+    res.writeHead(503, { 'cache-control': 'no-store', 'retry-after': '3' }).end();
+    return;
+  }
   res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
   res.end(BUILDING_PAGE);
 }

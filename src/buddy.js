@@ -53,7 +53,16 @@ async function load(dex, row) {
   };
 }
 
-function frameAt(strip, seconds) {
+// For pictures that draw Pokemon themselves (the title scenes): the trimmed Idle strip of one
+// facing, or null while it loads (it is fetched once), and which frame shows at a time.
+export function idleStrip(dex, row = 0) {
+  const key = `${dex}:${row}`;
+  const strip = strips.get(key);
+  if (strip === undefined) strips.set(key, load(dex, row).then((s) => strips.set(key, s)).catch(() => strips.set(key, null)));
+  return strip && !strip.then ? strip : null;
+}
+
+export function frameAt(strip, seconds) {
   let t = seconds % strip.length;
   let frame = 0;
   while (frame < strip.times.length - 1 && t >= strip.times[frame]) t -= strip.times[frame++];

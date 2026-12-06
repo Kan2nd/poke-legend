@@ -1,6 +1,6 @@
 // Keeps the game's files on the device once they have been loaded, so an installed
 // game starts fast and plays offline. The page itself is checked online first.
-const CACHE = 'pokemon-legend-v2';
+const CACHE = 'pokemon-legend-v3'; // v3 throws away copies kept while the launcher was still building
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/sprites/manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +33,10 @@ self.addEventListener('fetch', (event) => {
   }
   // Pictures and built files never change under the same name: keep the first copy.
   event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request).then((response) => {
-    if (response.ok) {
+    // A page where a picture or script should be (the launcher's "building" page, or the start page
+    // standing in for a missing file) must never be kept under that name.
+    const wrongKind = /text\/html/.test(response.headers.get('content-type') ?? '') && !/\.html?$/.test(url.pathname);
+    if (response.ok && !wrongKind) {
       const copy = response.clone();
       caches.open(CACHE).then((cache) => cache.put(request, copy));
     }

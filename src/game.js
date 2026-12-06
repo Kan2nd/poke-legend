@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
   MOVES, MOTIONS, SELF_KINDS, RULES, PACE, TIER, DIFFICULTIES, TEAM_HANDICAP, BREAKABLES, LOOT, GRASS,
   ENEMIES, ROLES, WAVES, SUPPLIES, enemyEntry, enemyDef, ABILITIES, abilityOf, mobilityOf, effectiveness, verdict,
-  learnset, basicOf, autoSkills, STRUGGLE, roleOf, PERKS, attackFactor, guardFactor,
+  learnset, basicOf, autoSkills, STRUGGLE, roleOf, PERKS, attackFactor, guardFactor, swing, SAME_TYPE, foeOf,
 } from './content/index.js';
 import { PokemonSprite, dummySpecies, PIXEL, pixelTexture } from './sprites.js';
 import { createMoveRules, freshState } from './moveRules.js';
@@ -224,7 +224,8 @@ export function createGame({ scene, library, effects, events }) {
     // the training ground keep everyone on foot.
     const water = poolSpots();
     const liquid = water.length ? terrain().liquid : null;
-    const entries = list.map(enemyEntry);
+    // wild Pokemon have grown into their later forms by this level and difficulty (a Crobat, not a Zubat)
+    const entries = game.lesson || game.training ? list.map(enemyEntry) : list.map((raw, i) => foeOf(raw, game.level, game.difficulty, game.zone + game.wave + i));
     const homes = game.lesson || game.training ? entries.map((entry) => ({ entry, home: null }))
       : homesFor(entries, { defOf: enemyDef, liquid, areaId: game.level.areaId, limit: MAX_LURKERS[game.difficulty.id], turn: game.zone + game.wave });
     homes.forEach(({ entry, home }, i) => {
@@ -618,6 +619,21 @@ export function createGame({ scene, library, effects, events }) {
     if (target.role === 'tank' && target.flags.taunt > 0) k *= RULES.tankTaunting;
     return k;
   }
+  // The roles' effects (classFx.js). A repeat on the same Pokemon waits until the last one has been seen.
+  function roleShow(on, kind, seconds, at, options) {
+    on.shownAt ??= {};
+    if (game.clock - (on.shownAt[kind] ?? -Infinity) < seconds) return;
+    on.shownAt[kind] = game.clock;
+    effects.roles.show(kind, at, options);
+  }
+  const feet = (u) => new THREE.Vector3(u.x, groundOf(u), u.z);
+  // life drawn out of the one struck, back to the bruiser (the picture faces the camera, which looks down)
+  function drainFrom(user, target) {
+    const from = chest(user);
+    const gap = chest(target).sub(from);
+    const up = (gap.y * 0.65 - gap.z * 0.76) / PIXEL;
+    roleShow(user, 'drain', 0.6, from, { flip: gap.x < 0, length: Math.round(Math.max(24, Math.min(90, Math.abs(gap.x) / PIXEL))), over: 30, rise: Math.round(-Math.max(-50, Math.min(50, up))) });
+  }
   const healing = (user, move) => move.power * user.power * (user.def.mend ?? 1) * (user.kit.heal ?? 1) * (1 + (user.ability.heal ?? 0));
 
   // A Pokemon with no order of its own turns on the first enemy that attacks it.
@@ -670,7 +686,10 @@ export function createGame({ scene, library, effects, events }) {
       if (fixed === 0) { say(target, move.ohko ? 'Missed!' : 'No effect', 'immune'); return; }
       const sneaky = attacker.kit?.crit ?? 0;
       const critical = fixed === null && Math.random() < RULES.critChance + attacker.bonus.crit + (skill.crit ?? 0) + sneaky + rules.criticalBonus(attacker, move);
-      let amount = move.power * attacker.power * multiplier * (0.9 + Math.random() * 0.2) * rules.scale(attacker, target, move);
+      // the type matchup counts for more on harder difficulties (battle.js, typeSwing)
+      const typed = struggle ? multiplier : swing(multiplier, game.difficulty);
+      let amount = move.power * attacker.power * typed * (0.9 + Math.random() * 0.2) * rules.scale(attacker, target, move);
+      if (!struggle && attacker.types?.includes(move.type)) amount *= SAME_TYPE; // a move of its own type
       if (critical) amount *= Math.max(skill.critPower ?? RULES.critBonus, attacker.kit?.critPower ?? 0);
       amount *= sideFactor(attacker, target, move) * roleFactor(attacker, target, move);
       if (attacker.boost > 0) amount *= 1.4;
@@ -692,6 +711,11 @@ export function createGame({ scene, library, effects, events }) {
       if (move.spare || target.flags.endure > 0) amount = Math.max(0, Math.min(amount, target.hp - 1));
       amount = Math.round(rules.absorb(target, amount));
       dealt = Math.min(amount, target.hp);
+      if (dealt > 0 && target.team !== 'prop') {
+        // an assassin finishing off the hurt, and a tank bracing while it draws the enemy
+        if (attacker.kit?.finish && target.hp < target.maxHp / 2) roleShow(target, 'finish', 0.8, chest(target), { flip: attacker.x > target.x });
+        if (target.role === 'tank' && target.flags.taunt > 0) roleShow(target, 'brace', 1.1, feet(target), { flip: attacker.x < target.x });
+      }
       target.hp = Math.max(0, target.hp - amount);
       target.flash = 0.14;
       if (target.team !== 'prop') {
@@ -708,7 +732,10 @@ export function createGame({ scene, library, effects, events }) {
       if (result) say(target, result.text, result.kind);
       if (critical) say(target, 'Critical hit!', 'critical');
       const drain = (move.drain ?? 0) + attacker.bonus.drain + (move.kind === 'hit' ? attacker.kit?.drain ?? 0 : 0);
+      const hurt = attacker.hp < attacker.maxHp;
       if (drain && !attacker.dead) heal(attacker, amount * drain);
+      // shown only when a bruiser gets something back by it
+      if (move.kind === 'hit' && attacker.kit?.drain && !attacker.dead && target.team !== 'prop' && hurt) drainFrom(attacker, target);
       events.hit?.({ attacker, target, move, amount, multiplier, critical });
     }
     // Touching some Pokemon has a price.
@@ -1698,6 +1725,10 @@ export function createGame({ scene, library, effects, events }) {
     }
     [...game.heroes, ...game.enemies].forEach((u) => place(u, dt));
     game.props.forEach((p) => placeProp(p, dt));
+    // a mark on whoever each of your healers is looking after
+    effects.roles.setMarks(game.state === 'playing' ? game.heroes
+      .filter((h) => !h.dead && h.def.healer && h.ally && !h.ally.dead)
+      .map((h) => ({ key: h.ally, x: h.ally.x, y: groundOf(h.ally) + 0.04, z: h.ally.z })) : []);
     // The grass leans away from whoever is standing in it.
     field()?.stir(game.clock, alive([...game.heroes, ...game.enemies]).filter((u) => u.inGrass).slice(0, 12));
   }

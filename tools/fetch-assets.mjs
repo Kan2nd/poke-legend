@@ -174,6 +174,28 @@ Animated effects from PMDCollab RawAsset (https://github.com/PMDCollab/RawAsset)
 Pokémon Mystery Dungeon games. The lightning picture is from Pokémon Showdown
 (https://play.pokemonshowdown.com/fx/).
 
+## Class effects
+
+The slash, shield, drain and healer's mark are drawn with pixelfx (https://github.com/patch-gg/pixelfx),
+MIT licence, Copyright (c) 2026 Patch and Copyright (c) 2026 Hugo Duprez. Its core and two of its effects
+(double slash, shield block, the latter with a size option added here) are in \`src/vendor/pixelfx\`, with
+its licence and notices; the drain and the mark are new effects written for this game with its tools.
+Parts of pixelfx adapt Sprite Fusion's effects (Hugo Duprez, MIT,
+https://www.spritefusion.com/pixel-art-vfx) and Hollow Crown (rehan-remade, MIT,
+https://github.com/rehan-remade/hollow-crown).
+
+## Font
+
+Pixelify Sans (https://github.com/eifetx/Pixelify-Sans), Copyright 2021 The Pixelify Sans Project Authors,
+SIL Open Font License 1.1, taken from Google Fonts (https://github.com/google/fonts). The font file is in
+\`public/fonts\` with its licence beside it (\`PixelifySans-OFL.txt\`).
+
+## Menu and map animation
+
+The held-step motion, shared clock and layering of the title, menu and maps follow the method of pixelcore
+(https://github.com/xikhar/pixelcore, MIT licence, Copyright (c) 2026 Shikhar). Only the ideas are used; none of
+its code or art is in the game.
+
 ## Map tiles
 
 Trees, ground, water, rocks and buildings are Pokémon FireRed map tiles from the pret/pokefirered

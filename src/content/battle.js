@@ -87,11 +87,19 @@ export const RULES = {
 
 // Enemy strength and rewards for each difficulty. Clearing one opens the next.
 // maxPerWave: how many enemies a wave brings at most (the smallest ones stay behind).
+// typeSwing: type matchups count for more: a multiplier m hits as m ** typeSwing (Hard: super
+// effective x2.5, not very effective x0.4), for both sides, so picking the right type matters.
 export const DIFFICULTIES = [
-  { id: 'easy', name: 'Easy', hp: 0.75, power: 0.55, coins: 1, xp: 1, maxPerWave: 3 },
-  { id: 'medium', name: 'Medium', hp: 1.15, power: 0.9, coins: 1.6, xp: 1.4, maxPerWave: 4 },
-  { id: 'hard', name: 'Hard', hp: 1.8, power: 1.3, coins: 2.4, xp: 1.9, maxPerWave: 4 },
+  { id: 'easy', name: 'Easy', hp: 0.75, power: 0.55, coins: 1, xp: 1, maxPerWave: 3, typeSwing: 1 },
+  { id: 'medium', name: 'Medium', hp: 1.15, power: 0.9, coins: 1.6, xp: 1.4, maxPerWave: 4, typeSwing: 1.15 },
+  { id: 'hard', name: 'Hard', hp: 1.8, power: 1.3, coins: 2.4, xp: 1.9, maxPerWave: 4, typeSwing: 1.32 },
 ];
+
+// A move of the user's own type hits this much harder, as in the games (on every difficulty).
+export const SAME_TYPE = 1.2;
+
+// What a type multiplier is worth on a difficulty.
+export const swing = (multiplier, difficulty) => (multiplier > 0 ? multiplier ** (difficulty?.typeSwing ?? 1) : 0);
 
 // How much each whole step of a level's "tier" adds to enemy strength.
 export const TIER = { hp: 0.24, power: 0.09 };

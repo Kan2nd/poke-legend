@@ -2,6 +2,148 @@
 
 Newest first. Add an entry after each change. How to run and play is in `README.md`.
 
+## 2026-12-06: pixel lettering everywhere
+
+**Asked for:** yes to downloading a pixel font; then a demo of the final result.
+
+**Done:** Pixelify Sans (SIL Open Font License, 79 KB, from Google Fonts' repository) is in `public/fonts`
+with its licence, declared in `style.css` and `loading.css`, and used for all text (`--pixel`, which
+`--display` now points to; buttons inherit it). The title's menu rows use a middle weight, where the
+font's letters read best. Credited in `CREDITS.md` and its generator.
+
+**Checked:** `npm test` (47), `npm run check`, `npm run build`; title and three battles captured at
+1280x720 in a separate browser (`docs/screenshots/`).
+
+## 2026-12-06: water fixed, new road shapes, grown foes, night-scene title, pixel battle UI, a new tower
+
+**Asked for:** "water here is weird", then "proceed with everything": the rest of the round (difficulty,
+the opening menu as a chill night picture with several scenes and menus, a more pixel UI, better sprites),
+at the art level of the city pictures the player sent.
+
+**Done**
+- Water: the harbours' sea had vanished (the quays showed grey stone). The ground's shape had been laid
+  flat differently for the sky round, and the sea, which reuses it, was turned a second time; fixed in
+  `arena.js`, and the ground skirt now lies below a port's water. Cave pools are a dark still blue
+  (`waterTint` in `themes.js`, drawn by `shore.js`) instead of an outdoor pond's.
+- Four new road shapes (`routes.js`): a high road, a low road with deep corners, a zigzag, a jog.
+- Difficulty (`battle.js`, `game.js`, `ui.js`): type matchups count for more on harder modes (a multiplier
+  m hits as m^typeSwing: Medium x2.2, Hard x2.5 for "super effective"; the move cards show the number),
+  and a move of the user's own type hits 1.2x (both sides). Wild foes grow into their later forms by the
+  level the difficulty suggests (`foeOf` in `content/index.js`): Lavender's last level has Crobat, Gengar,
+  Alakazam instead of Zubat, Gastly, Abra. Bosses and mini bosses keep the form their area names. The
+  level screen shows the grown forms for the chosen difficulty.
+- Main menu (`titlescenes.js`, `screens.js`, `screens.css`): four night scenes painted in code, changing
+  every 22 s with a dithered fade or by the arrows: Celadon after rain (neon CENTER/MART/CAFE, wet street
+  with reflections, steam), a rooftop at sunset (string lights, birds), a campfire on Route 1 (fire,
+  fireflies, the Milky Way), the harbour at midnight (moon road on the water, lighthouse beam, Lapras).
+  Your own team (up to four) stands in every scene, lit by it, with familiar locals (Meowth, Murkrow,
+  Pidgey, Hoothoot, Oddish, Sentret, Poliwag). The menu is four small glowing windows (Play, Party,
+  Town, More) floating round the picture; on a phone the picture sits above them. The old sunset title
+  (`titleart.js`) is removed.
+- Battle UI (`pixelui.css`, loaded last): square pixel frames with notched corners, hard shadows, square
+  type chips and bars cut into blocks. No pixel font yet (that needs a download).
+- The Pokemon Tower picture redrawn (`pixelart.js`): stone steps, timber and plaster storeys, lantern-lit
+  lattice windows, tiled roofs with upturned eaves and red lanterns, shading from the top left.
+
+**Checked:** `npm test` (47), `npm run check`, `npm run build`; harbours and caves started for real
+(`previews/water-fix.png`); new shapes over eight levels (`previews/shapes-*.png`); a Hard start with no
+errors and a Crobat/Arbok/Hypno wave; the four scenes (`previews/title-scenes.png`), the menu at 1920x1000,
+1280x720 (`previews/title-menu.jpg`) and 390x760; the battle UI (`previews/battle-pixel-ui.jpg`). Not
+played through: balance of the grown foes on Easy (they are stronger than before).
+
+## 2026-12-06: more room and more variety on the fields (step 2 of the map round)
+
+**Asked for:** each map felt tight, things close to one another; change the design per map, level and zone.
+
+**Done**
+- Room behind the field (`terrain.js`): two squares between two buildings, one between a building and
+  anything small, half a square between small things; what cannot keep its room is left out. The harbour
+  quays had three buildings in a row, which never fit: they now have two (`scenes.js`).
+- Walls of trees and rock start further out beside and in front of the field (`WALL_X`, `WALL_FRONT`).
+- Breakable rocks and bushes move to a different open spot each level and place (`scatterRocks`), with a
+  proper random stream (the first try gave every level the same spot).
+- Graves, statues, crystals and icicles stand singly, in pairs or staggered, a different pattern per
+  level, instead of one tight even line.
+- More choices of what stands behind the field in every zone but the ports (Route 29's back row of
+  houses, fence, mailbox and planter jammed together is now two buildings and one small thing).
+
+**Checked:** `npm test` (47, including the layout tests: no blocked team spots or roads, nothing over a
+building) and `npm run check`; four levels each of Lavender, Route 29, Mt. Moon and Vermilion started for
+real and captured (`previews/step2-levels.png`).
+
+## 2026-12-06: skies over the open fields (step 1 of the map round, approved)
+
+**Asked for:** no edge of the world showing in the corners, rock walls that do not look stacked, and a
+pixelcore-style sky or mountains behind the maps where it makes sense ("think and reason well").
+
+**Done**
+- Corners: the walls of trees and rock now run far past the picture on every side, and a ground "skirt"
+  carries on under them, so no window shape shows where the world ends. Cave, lava and rock mounds stand
+  further apart (`gap` in `themes.js`), each row shifted by half, so they no longer pile up in columns.
+- Sky (`src/horizon.js`, toolkit `src/pixelpaint.js`): on open places the ground stops just behind the back
+  buildings and a painted sky shows above it, moving in held steps (clouds, birds, stars, glints, mist,
+  snow, a lighthouse beam, New Bark's turbines, Gyarados in the Lake of Rage). Only where it makes sense:
+  Route 1, Route 29, Cerulean Cape, Lake of Rage, both harbours, Lavender (night), Victory Road, Mt. Silver.
+  Not caves, forests, the Burned Tower (inside a ruin) or Cinnabar (a lava sea: a horizon looked like the
+  end of the world). A place whose back is only partly a ledge stays closed too (the low part looked
+  through a notch into the distance).
+- No hard line where the field stops: an uneven hedge of bushes or rocks along it, a full row of trees on a
+  ledge that reaches the back, and the foot of the sky picture is the field's own ground colour (read off the
+  screen) fading into the distance. The camera leaves room above the back buildings for the sky.
+
+**Checked:** every place of every open zone, and Cinnabar, rendered at 1024x768 and 1920x1000
+(`previews/sky-review-*.png`, `previews/places-*.png`). Tests and build not yet run for this round.
+
+
+## 2026-12-06: animated title and maps, Game Boy start menu
+
+**Asked for:** try sprite-stacking (Pokemon sprites) and Blender / Motion Canvas for backgrounds and maps, then
+use the `pixelcore` skill: download it and redesign some animation, the main menu and the map screens.
+
+**Done**
+- Title picture (`src/titleart.js`) now moves in held 12-per-second steps: two cloud layers at different speeds,
+  a pulsing sun, birds, embers, and the forest swaying. It stops itself when the screen goes away and stays still
+  with reduced motion.
+- Main menu is a Game Boy style start-menu panel (`.plaques` in `screens.css`): header strip, gold main
+  row, a ▶ cursor that nudges. Narrow phones hide the strip. The dev bar and Quit keep small pill buttons.
+- Map screens: green LCD name plate, a Game Boy message box with a blinking red ▼, slow drifting corner clouds,
+  a sea background that scrolls in steps, and glints on the water (`src/mapfx.js`, 6 per second, found from the
+  picture's blue pixels).
+- Tried and not used: sprite stacking (Pokemon came out as blocky yellow slabs, "this look so bad"), a Blender
+  title (flatter than the existing painting), Motion Canvas. pixelcore's own engine would not run: its light
+  shader fails to link on this laptop's Intel Iris Xe GPU, so only its ideas are used (whole-pixel motion, held
+  steps, a shared clock, layered parallax).
+
+**Fixed afterwards (reported: Pokemon pictures broken on the starter screen):** the service worker kept the
+first answer it got for any picture. If the launcher was still building and sent its waiting page (status 200)
+for a sprite, that page was kept as the sprite for good. Now the worker never keeps a web page under a picture's
+name (cache bumped to `v3`, which drops the bad copies), and the launcher answers 503 to non-page requests while
+building. The sprite files themselves were fine (the built game serves `portrait.png` as an image). To get the
+pictures back: close the game window and run `npm run play` again.
+
+**Checked:** `npm test` (47), `npm run check`, `npm run build`; title, menu, world map and level path looked at
+in the browser at 1280x720 and 390x760 (no sideways scroll, no console errors); 414 glint pixels lit on the
+world map. Not checked: very short landscape phones, and how the glints look at the user's own screen size.
+
+
+## 2026-12-05: effects for the roles
+
+**Asked for:** use the new `pixelfx` skill for fighting effects; four were proposed and approved.
+
+**Done**
+- Assassin: a crossed slash when it strikes a foe under half HP. Tank: a shield when hit while drawing foes.
+  Bruiser: red beads arc from the foe back to it when a melee hit heals it. Healer: a green ring and rising
+  crosses on the friend it is looking after. Enemies' roles show them too (the ring is for your healers).
+- `src/classFx.js` draws them live; pixelfx's core and effects are in `src/vendor/pixelfx` (MIT, credited
+  in `CREDITS.md`). Triggers are in `game.js`; a repeat on the same Pokemon waits about a second.
+- Fixed while testing: the slash was hidden under the attack's own art; the shield was twice as tall as
+  Squirtle; the drain was a red blob at melee range.
+
+**Checked:** `npm test` (47), `npm run check`, `npm run build`. Each effect staged in a real fight in the
+browser with saving blocked (`previews/class-effects.png`). Not checked: how it runs on a phone, or a
+very crowded fight with many of them at once for frame rate.
+
+
 ## 2026-12-04: stats that matter, roles with teeth, choosing who to heal, a story, straighter world maps
 
 **Asked for:** HP and damage reviewed so base stats are not irrelevant; classes that really matter (frail

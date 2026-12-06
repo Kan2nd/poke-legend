@@ -25,7 +25,12 @@ export function footprint(x, z, rows) {
 }
 export const overlaps = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
 const SMALL = [[0]]; // a thing one map square wide
-const YARD = 0.7; // free ground between a building and whatever stands next to it
+// Free ground between things standing behind the field, so a place never looks crammed: two squares
+// between two buildings, one between a building and anything small, half a square between small things.
+const YARD = 2.1;
+const NEAR = 1.05;
+const LOOSE = 0.55;
+const SIDE = 0.35; // what a building keeps clear at each side of its plot
 const HEADLAND = 3.5; // plots nearer than this are one piece of land
 // Where else to try, nearest first, when a thing's own spot is taken.
 const NUDGES = [-4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap((c) => [-3, -2, -1, 0, 1, 2, 3].map((r) => [(c * SQUARE) / 2, (r * SQUARE) / 2]))
@@ -92,7 +97,7 @@ export function createTerrain(theme = {}, layout = {}) {
     .sort((a, b) => b.rows.length * b.rows[0].length - a.rows.length * a.rows[0].length);
   const isBuilding = (thing) => thing.rows.length > 2;
   const halfOf = (thing) => (thing.rows[0].length * SQUARE) / 2;
-  const gapBetween = (a, b) => (isBuilding(a) || isBuilding(b) ? YARD : 0.05);
+  const gapBetween = (a, b) => (isBuilding(a) && isBuilding(b) ? YARD : isBuilding(a) || isBuilding(b) ? NEAR : LOOSE);
   // A house, tower or cave mouth stands well back from a road and from the end or a step of a
   // ledge, so it never leans over a gap.
   const CLEAR = 0.9;
@@ -118,7 +123,7 @@ export function createTerrain(theme = {}, layout = {}) {
   }
   const reserved = behind.map((thing) => {
     const base = footprint(thing.x, thing.z, thing.rows);
-    const side = isBuilding(thing) ? YARD / 2 : 0;
+    const side = isBuilding(thing) ? SIDE : 0;
     return { x0: base.x0 - side, x1: base.x1 + side, z0: thing.z - 2.4, z1: base.z1, kind: isBuilding(thing) ? 'building' : 'backdrop' };
   });
   taken.push(...reserved);

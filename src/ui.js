@@ -1,18 +1,21 @@
 // Battle HUD: team cards, move buttons, health bars, floating text and the zone prompt.
 import * as THREE from 'three';
-import { MOVES, PACE, TYPE_COLORS, SELF_KINDS, effectiveness, verdict, ROLE_INFO, roleOf, categoryOf, guardFactor } from './content/index.js';
+import { MOVES, PACE, TYPE_COLORS, SELF_KINDS, effectiveness, verdict, swing, ROLE_INFO, roleOf, categoryOf, guardFactor } from './content/index.js';
 import { itemTile, moveIcon, title, typeChips } from './icons.js';
 import { CATEGORY_NAMES } from './symbols.js';
 import { STATUS } from './game.js';
 
 // "×2", "×½" and so on, for a damage move against some types.
-function matchup(moveId, types) {
+// On harder difficulties the matchup counts for more, and the number says so (×2.5 on Hard).
+function matchup(moveId, types, difficulty) {
   const move = MOVES[moveId];
   if (SELF_KINDS.has(move.kind) && move.kind !== 'nova') return null;
   if (!move.power && !move.status) return null;
   const multiplier = effectiveness(move.type, types);
   const result = verdict(multiplier);
-  const short = { 0: 'No effect', 0.25: '×¼', 0.5: '×½', 2: '×2', 4: '×4' }[multiplier] ?? '×1';
+  const felt = swing(multiplier, difficulty);
+  const plain = { 0.25: '¼', 0.5: '½' }[felt];
+  const short = multiplier === 0 ? 'No effect' : multiplier === 1 ? '×1' : `×${plain ?? +felt.toFixed(felt < 1 ? 2 : 1)}`;
   return { multiplier, short, kind: result?.kind ?? 'even', text: result?.text ?? 'Normal damage' };
 }
 
@@ -252,7 +255,7 @@ export function createUI(camera) {
       return;
     }
     const moveId = hero.armed ?? hero.def.basic;
-    const result = matchup(moveId, enemy.types);
+    const result = matchup(moveId, enemy.types, game?.difficulty);
     const far = enemy.perch ? game?.outOfReach(hero, enemy, moveId) : null;
     const key = `${hero.dex}${moveId}${enemy.dex}${far ?? ''}`;
     // How the foe's Defense or Sp. Def meets this move.
@@ -342,7 +345,7 @@ export function createUI(camera) {
       else if (target?.perch && game.outOfReach(shownHero, target, item.id)) state = "Can't reach it there";
       setText(item.state, state);
 
-      const result = target ? matchup(item.id, target.types) : null;
+      const result = target ? matchup(item.id, target.types, game?.difficulty) : null;
       setText(item.vs, result ? result.short : '');
       item.vs.className = `vs ${result?.kind ?? ''}`;
       item.vs.title = result ? `${result.text} against ${target.name}` : '';

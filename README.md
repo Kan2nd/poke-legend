@@ -11,6 +11,17 @@ A 2.5D battle game: the party combat of *Legend of Roland* with Pokémon sprites
 > code and its original drawings (menus, title scene, icons) are by the author. If you own something here
 > and want it removed, open an issue and it will be taken down.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![The main menu: Celadon after rain, with the team on the pavement](docs/screenshots/title-celadon.png) | ![The main menu: a campfire on Route 1](docs/screenshots/title-campfire.png) |
+| The main menu changes between four night scenes your own team stands in | A campfire on Route 1, with an Oddish, a Hoothoot and a Sentret come to watch |
+| ![A Hard battle at Lavender: night sky, the tower, grown foes](docs/screenshots/battle-lavender.png) | ![A battle at Olivine Harbor at sunset](docs/screenshots/battle-olivine.png) |
+| Lavender on Hard: the wild Zubat has grown into a Crobat | Olivine Harbor at sunset, the lighthouse sweeping the sea |
+
+![A battle on Route 29, New Bark's turbines turning on the hills](docs/screenshots/battle-route29.png)
+
 ## Play
 
 From the project folder (after `npm install` the first time):
@@ -131,6 +142,9 @@ screen, and only a few a second in a menu or when paused. It asks for the low-po
 
   Each role also brings a move of its own: tanks Follow Me or Rage Powder, assassins a dashing strike
   (Shadow Sneak, Quick Attack, Extreme Speed), attackers a setup move such as Swords Dance.
+- **Roles you can see:** a slash when an assassin strikes a foe under half HP, a shield when a tank is hit
+  while drawing foes, red beads flowing back to a bruiser that heals from a melee hit, and a green ring
+  under whoever your healer is looking after.
 - **Speed changes:** raising Speed (Agility and the like) makes a Pokémon walk, wind up and strike faster.
 - **Story:** a star broke apart over Mt. Silver, and the strongest Pokémon of each big zone has been
   unsettled by a piece of it. You calm them, Kanto then Johto. A short scene plays the first time you set out
@@ -357,9 +371,11 @@ unlocking and saving.
 | `src/content/learnsets.js` | Which moves a Pokémon knows at a level, and the one it repeats |
 | `src/content/looks.js` | What every move looks like |
 | `src/effects.js` | Plays the move effects |
+| `src/classFx.js`, `src/vendor/pixelfx/` | The role effects (slash, shield, drain, healer's ring), drawn live with pixelfx |
 | `src/content/routes.js` | Road shapes, openings, routes through a level and where the team stands |
 | `src/content/scenes.js`, `decor.js`, `src/pixelart.js` | Each big zone's battlefields and background things |
 | `src/arena.js`, `src/tiles.js` | Scenery from map tiles: ledges, pools, swaying grass, trees, and the camera |
+| `src/horizon.js`, `src/backdrop.js`, `src/pixelpaint.js` | The painted sky over open fields (which places get one, and why, is at the top of `horizon.js`), the far ridge behind closed ones, and the small pixel-painting toolkit they share |
 | `src/paths.js` | Paints the paths, with their edges and corners |
 | `public/art/serene/` | The village picture sheet used by Route 29 (`npm run assets` does not fetch it; keep it) |
 | `src/sound.js`, `src/focus.js`, `src/symbols.js` | Playing the recorded sounds, the slow moment, type and category symbols |
@@ -367,8 +383,8 @@ unlocking and saving.
 | `src/profile.js` | Starter, eggs, levels, evolution, items, unlocking and the save |
 | `src/menu.js` | Menu screens and their clicks |
 | `src/screens.js`, `src/screens.css` | Main menu, world maps and level path |
-| `src/worldmap.js`, `src/titleart.js`, `src/buddy.js` | Their pictures and the small animated Pokémon |
-| `src/style.css`, `src/menus.css` | The look of every screen (colours and card style at the top of `style.css`), battle HUD, menus |
+| `src/worldmap.js`, `src/titlescenes.js`, `src/mapfx.js`, `src/buddy.js` | Their pictures, the four night scenes behind the main menu (your team is drawn into them), the glints on the sea and the small animated Pokémon |
+| `src/style.css`, `src/menus.css`, `src/pixelui.css` | The look of every screen (colours and card style at the top of `style.css`), battle HUD, menus; `pixelui.css` (loaded last) gives the battle screen its square pixel frames |
 | `src/ui.js`, `src/icons.js`, `src/orders.js` | Battle HUD |
 | `src/sprites.js` | Loading and animating the Pokémon sprite sheets |
 | `tools/`, `src/launcher.js` | The play launcher and file save, picture downloads, content check, save tests, app icons |

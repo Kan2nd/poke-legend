@@ -1,13 +1,14 @@
 // The three screens that look like places rather than lists: the main menu, the
 // world map and the level path inside a big zone. Clicks are handled in menu.js.
 import {
-  UNITS, LEVELS, AREAS, STARTERS, DIFFICULTIES, FORMATION, enemyDef, enemyEntry, zonePay, firstClearBonus, suggestedLevel, eggOdds, EGGS, LEVEL_DROPS, RARITIES, TYPE_COLORS,
+  UNITS, LEVELS, AREAS, STARTERS, DIFFICULTIES, FORMATION, enemyDef, enemyEntry, foeOf, zonePay, firstClearBonus, suggestedLevel, eggOdds, EGGS, LEVEL_DROPS, RARITIES, TYPE_COLORS,
 } from './content/index.js';
 import { sceneLayout } from './content/scenes.js';
 import { habitatsOf, COUNTERS } from './content/habitats.js';
 import { THEMES } from './content/themes.js';
 import { drawWorldMap, drawLandmark, drawAreaMap, MAP_WIDTH, MAP_HEIGHT } from './worldmap.js';
-import { drawTitleScene } from './titleart.js';
+import { playScenes, SCENE_NAMES, currentScene, W as SCENE_W, H as SCENE_H } from './titlescenes.js';
+import { animateSea } from './mapfx.js';
 import { buddy } from './buddy.js';
 import { portrait } from './icons.js';
 
@@ -64,29 +65,38 @@ export function titleScreen({ profile, confirmReset, visit, canQuit }) {
   const ready = started ? profile.owned().filter((f) => profile.evolution(f)?.ready).length : 0;
   const button = (attrs, label, badge, kind = '') =>
     `<button type="button" class="plaque ${kind}" ${attrs}><span>${label}</span>${badge ? `<em>${badge}</em>` : ''}</button>`;
+  // a row of one of the little glowing windows
+  const item = (attrs, label, badge, kind = '') =>
+    `<button type="button" class="lofi-item ${kind}" ${attrs}><span>${label}</span>${badge ? `<em>${badge}</em>` : ''}</button>`;
+  const panel = (kind, title, items) => `<nav class="window ${kind}" aria-label="${title}"><h2>${title}</h2>${items.join('')}</nav>`;
 
-  // The leader faces you; the rest of the party looks out at the evening.
+  // Your own team lives in the pictures (a new game shows the four starters).
   const party = started ? profile.data.team.map((f) => profile.formOf(f)) : ['pikachu', ...STARTERS.filter((s) => s !== 'pikachu')].map((id) => UNITS[id]);
-  const places = [[1, 3, 'ally'], [0, 0, 'leader'], [2, 5, 'ally'], [3, 5, 'ally far']];
-  const stage = places.filter(([i]) => party[i]).map(([i, row, role]) => `<span class="hero ${role}">${buddy(party[i], row)}</span>`).join('');
 
-  const left = started
-    ? [button('data-go="adventure"', 'Adventure', '', 'main'), button('data-go="team"', 'Team', ready ? `${ready} can evolve` : ''),
-      button('data-go="dens"', 'Candy Dens'), button('data-go="bag"', 'Bag'), button('data-go="shop"', 'Shop')]
-    : [button('data-go="starter"', 'New game', '', 'main')];
-  const right = started
-    ? [button('data-go="pokedex"', 'Pokédex'), button('data-go="eggs"', 'Eggs', eggs || ''), button('data-go="training"', 'Training'), button('data-go="help"', 'How to play'),
-      button('data-action="reset"', confirmReset ? 'Click to erase' : 'Erase save', '', confirmReset ? 'danger' : 'quiet')]
-    : [button('data-go="training"', 'Training'), button('data-go="help"', 'How to play')];
+  const windows = started
+    ? [
+      panel('w-play', 'Play', [item('data-go="adventure"', 'Adventure', '', 'main'), item('data-go="dens"', 'Candy Dens'), item('data-go="training"', 'Training')]),
+      panel('w-party', 'Party', [item('data-go="team"', 'Team', ready ? `${ready} can evolve` : ''), item('data-go="eggs"', 'Eggs', eggs || ''), item('data-go="pokedex"', 'Pokédex')]),
+      panel('w-town', 'Town', [item('data-go="shop"', 'Shop'), item('data-go="bag"', 'Bag')]),
+      panel('w-more', 'More', [item('data-go="help"', 'How to play'), item('data-action="reset"', confirmReset ? 'Click to erase' : 'Erase save', '', confirmReset ? 'danger' : 'quiet')]),
+    ]
+    : [
+      panel('w-play', 'Play', [item('data-go="starter"', 'New game', '', 'main')]),
+      panel('w-more', 'More', [item('data-go="training"', 'Training'), item('data-go="help"', 'How to play')]),
+    ];
 
-  return h(`<div class="full title-screen">
-    <img class="title-art" src="${drawTitleScene()}" alt="" draggable="false">
+  const view = h(`<div class="full title-screen">
+    <canvas class="title-art" width="${SCENE_W}" height="${SCENE_H}" aria-hidden="true"></canvas>
     <h1 class="logo"><span class="logo-top">Pokémon</span><span class="logo-bottom">Legend</span></h1>
     ${started ? coins(profile) : ''}
     ${canQuit ? button('data-action="quit"', 'Quit game', '', 'quit') : ''}
-    <div class="stage-heroes">${stage}</div>
-    <nav class="plaques left" aria-label="Play">${left.join('')}</nav>
-    <nav class="plaques right" aria-label="More">${right.join('')}</nav>
+    <div class="windows">${windows.join('')}</div>
+    <div class="scene-bar" role="group" aria-label="Scene">
+      <button type="button" class="scene-step" data-scene="-1" aria-label="Previous scene">◀</button>
+      <span class="scene-name" aria-live="polite">${SCENE_NAMES[currentScene()]}</span>
+      <span class="scene-dots">${SCENE_NAMES.map((_, i) => `<i class="${i === currentScene() ? 'on' : ''}"></i>`).join('')}</span>
+      <button type="button" class="scene-step" data-scene="1" aria-label="Next scene">▶</button>
+    </div>
     ${started ? `<div class="dev-bar">
       ${button('data-action="dev" aria-pressed="' + Boolean(profile.data.dev) + '"', `Dev mode: ${profile.data.dev ? 'on' : 'off'}`, '', 'quiet')}
       ${profile.data.dev ? button('data-action="dev-all" aria-pressed="' + profile.lent() + '"', profile.lent() ? 'Return lent Pokémon' : 'Unlock all Pokémon', '', 'quiet') : ''}
@@ -94,6 +104,16 @@ export function titleScreen({ profile, confirmReset, visit, canQuit }) {
     <p class="tip">${TIPS[visit % TIPS.length]}</p>
     <p class="credit">Fan-made, not for sale</p>
   </div>`);
+  const name = view.querySelector('.scene-name');
+  const dots = [...view.querySelectorAll('.scene-dots i')];
+  const scenes = playScenes(view.querySelector('.title-art'), party.slice(0, 4).map((unit) => unit.dex), (i) => {
+    name.textContent = SCENE_NAMES[i];
+    dots.forEach((dot, k) => dot.classList.toggle('on', k === i));
+  });
+  for (const step of view.querySelectorAll('.scene-step')) {
+    step.addEventListener('click', (event) => { event.stopPropagation(); scenes.next(Number(step.dataset.scene)); });
+  }
+  return view;
 }
 
 // ---- the world map ---------------------------------------------------
@@ -129,7 +149,7 @@ export function worldScreen({ profile, area, isOpen, clearedIn }) {
   }).join('');
   const done = clearedIn(area);
 
-  return h(`<div class="full map-screen world-screen">
+  const view = h(`<div class="full map-screen world-screen">
     ${mapTop(`Zone ${area.order} · ${area.name}`, {}, profile)}
     <div class="map-stage">
       <div class="map-board" style="--w:${MAP_WIDTH};--h:${MAP_HEIGHT}">
@@ -147,6 +167,8 @@ export function worldScreen({ profile, area, isOpen, clearedIn }) {
       </div>
     </footer>
   </div>`);
+  animateSea(view.querySelector('.map-board'));
+  return view;
 }
 
 // ---- the level path inside a big zone --------------------------------------
@@ -187,9 +209,9 @@ const faceOf = (level) => {
 function previewCard({ profile, level, chosen, after }) {
   const types = new Set();
   const places = level.zones.map((zone, z) => {
-    const waves = zone.waves.map((wave, w) => `<li><b>Wave ${w + 1}</b><span>${wave.slice(0, chosen.maxPerWave ?? wave.length).map((raw) => {
-      const entry = enemyEntry(raw);
-      const unit = unitOf(raw);
+    const waves = zone.waves.map((wave, w) => `<li><b>Wave ${w + 1}</b><span>${wave.slice(0, chosen.maxPerWave ?? wave.length).map((raw, i) => {
+      const entry = foeOf(raw, level, chosen, z + w + i); // as grown as they are on this difficulty
+      const unit = enemyDef(entry.unit);
       unit.types.forEach((t) => types.add(t));
       const label = entry.role === 'boss' ? 'Boss' : entry.role === 'mini' ? 'Mini boss' : entry.role === 'big' ? 'Strong' : '';
       return `<i class="mon ${entry.role}" title="${unit.name}${label ? ` (${label.toLowerCase()})` : ''} · ${unit.types.join('/')}">${portrait(unit)}${label ? `<em>${label}</em>` : ''}</i>`;
@@ -248,7 +270,7 @@ export function levelScreen({ profile, area, level, difficulty, isOpen, tall, pr
   const first = !profile.timesCleared(level.id, difficulty);
 
   const route = level.zones.map((zone, i) => {
-    const units = [...new Set(zone.enemies.map(unitOf))];
+    const units = [...new Set(zone.enemies.map((e, k) => enemyDef(foeOf(e, level, chosen, i + k).unit)))]; // grown as on this difficulty
     const boss = zone.enemies.some((e) => e.boss || e.role === 'mini');
     return `<li class="${boss ? 'boss-zone' : ''}" title="${units.map((u) => u.name).join(', ')}"><b>${zone.enemies.some((e) => e.boss) ? 'Boss' : boss ? 'Mini boss' : `Zone ${i + 1}`} · ${zone.waves.length}w</b>
       <span>${units.slice(0, 5).map(portrait).join('')}</span></li>`;
@@ -261,7 +283,7 @@ export function levelScreen({ profile, area, level, difficulty, isOpen, tall, pr
   }).join('');
   const ready = profile.owned().filter((f) => profile.evolution(f)?.ready).length;
 
-  return h(`<div class="full map-screen level-screen${tall ? ' tall' : ''}">
+  const view = h(`<div class="full map-screen level-screen${tall ? ' tall' : ''}">
     ${preview ? previewCard({ profile, level, chosen, after: afterLevel }) : ''}
     ${mapTop(`${level.number} ${level.name}`, { compass: true }, profile)}
     <div class="map-stage">
@@ -294,4 +316,6 @@ export function levelScreen({ profile, area, level, difficulty, isOpen, tall, pr
       <button type="button" class="go-btn" data-action="play">Start<small>${chosen.name}</small></button>
     </footer>
   </div>`);
+  animateSea(view.querySelector('.map-board'));
+  return view;
 }

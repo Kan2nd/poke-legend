@@ -73,7 +73,8 @@ function pieces(kind) {
 // Paints the squares [column, row] of one kind ('water', 'lava' or 'ice') on the ground picture,
 // with their shores. wet says what is not a shore. Returns { roll(seconds) }, which moves the
 // waves along and says whether the picture changed.
-export function shoreArt({ ctx, water, wet, random, kind, under, rocky = () => false }) {
+// tint: a colour laid over the water (a cave's pools are dark, not the sky blue of a pond outside).
+export function shoreArt({ ctx, water, wet, random, kind, under, rocky = () => false, tint = null }) {
   const art = pieces(kind);
   const cells = water.map(([c, r]) => {
     const n = !wet(c, r - 1);
@@ -164,6 +165,12 @@ export function shoreArt({ ctx, water, wet, random, kind, under, rocky = () => f
     for (const [name, x, width] of cell.parts) paint.drawImage(art.rim[name], x, 0, width, 16, x, 0, width, 16);
     if (cell.rock) paint.drawImage(cell.rock, 0, 0);
     if (flow) foam(cell, tick);
+    if (tint) {
+      paint.globalCompositeOperation = 'source-atop';
+      paint.fillStyle = tint;
+      paint.fillRect(0, 0, 16, 16);
+      paint.globalCompositeOperation = 'source-over';
+    }
     ctx.drawImage(under(), cell.c * 16, cell.r * 16);
     ctx.drawImage(tile, cell.c * 16, cell.r * 16);
   }

@@ -18,6 +18,25 @@ import { SQUARE, EDGE } from './themes.js';
 import { SHAPES, PORT_SHAPES, routeOf, pickShape, openingsOf } from './routes.js';
 import { DECOR, shapeOf } from './decor.js';
 
+// A small random stream from a whole number (mulberry32): nearby seeds give unrelated streams.
+const seeded = (seed) => {
+  let t = seed >>> 0;
+  return () => {
+    t = (t + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+// The zone's own things (graves, statues, crystals) stand in one of these patterns, a different one
+// from level to level: spaced singly, in pairs, or staggered over two rows. Never a tight even line.
+const ROW_PATTERNS = [
+  (i, j) => i % 3 === 1 && (j === 1 || j === 8),
+  (i, j) => (i % 5 === 1 || i % 5 === 2) && (j === 1 || j === 8),
+  (i, j) => (j === 1 && i % 4 === 1) || (j === 2 && i % 4 === 3) || (j === 8 && i % 4 === 2),
+];
+
 export const SCENES = {
   // Route 1: the road north from Pallet Town, one-way ledges and grass on both sides
   route1: {
@@ -30,6 +49,8 @@ export const SCENES = {
     behind: [
       [['lab', -4.5, -6], ['fence', -1.5, -5.6], ['fence', 1.5, -5.6], ['sign', 3.5, -5.4]],
       [['house', -5.5, -6], ['greenHouse', 4, -6], ['fence', -1, -5.6], ['sign', 1.2, -5.4]],
+      [['house', -5, -6], ['sign', 4.5, -5.4]],
+      [['greenHouse', 4.5, -6], ['bush', -3.5, -5.5], ['bush', -6, -5.5]],
       [['mart', 4.5, -6], ['center', -4.5, -6], ['fence', -0.5, -5.6], ['fence', 0.5, -5.6]],
     ],
   },
@@ -45,6 +66,7 @@ export const SCENES = {
     behind: [
       [['sign', -3, -5.4], ['bush', 2, -5.5]],
       [['sign', 3, -5.4]],
+      [['bush', -4.5, -5.5], ['sign', 4, -5.4]],
       [['shrine', 0, -5.8], ['bush', -2, -5.5], ['bush', 2, -5.5]],
     ],
   },
@@ -59,6 +81,8 @@ export const SCENES = {
     behind: [
       [['cavemouth', -4.5, -5.8], ['crystal', 4, -5.6]],
       [['crystal', -5, -5.6], ['crystal', 1.5, -5.6], ['cavemouth', 5, -5.8]],
+      [['cavemouth', 0.5, -5.8]],
+      [['crystal', -6, -5.6], ['crystal', -4.5, -5.6], ['statue', 5, -5.8]],
       [['crystal', -3, -5.6], ['statue', 0, -5.8], ['crystal', 3, -5.6]],
     ],
   },
@@ -73,15 +97,16 @@ export const SCENES = {
     behind: [
       [['fence', -5, -5.5], ['fence', 5, -5.5], ['sign', 3, -5.4]],
       [['slateHouse', -4, -6], ['fence', -0.5, -5.6], ['sign', 1.5, -5.4]],
-      [['greenHouse', 0, -6.2], ['fence', -3.5, -5.6], ['fence', 3.5, -5.6], ['bush', -5.5, -5.5], ['bush', 5.5, -5.5]],
+      [['slateHouse', 4.5, -6], ['bush', -4, -5.5]],
+      [['greenHouse', 0, -6.2], ['fence', -4, -5.6], ['fence', 4, -5.6], ['bush', -6.5, -5.5], ['bush', 6.5, -5.5]],
     ],
   },
   // Vermilion Harbor: the piers, the market, and the ship at the quay
   'vermilion-harbor': {
     solid: 'portCrates', shapes: PORT_SHAPES,
     behind: [
-      [['portShop', -5.5, -6], ['portHouse', 0, -6], ['portLong', 6, -6]],
-      [['portHouse', -6, -6], ['portMart', 0, -6], ['portCenter', 6, -6]],
+      [['portShop', -5.5, -6], ['portLong', 5, -6]],
+      [['portMart', -5, -6], ['portCenter', 5, -6]],
       [['portStall', -5.5, -5.8], ['portHouse', 0, -6], ['portStall', 5.5, -5.8]],
       [['portLong', -6.5, -6], ['ship', 3.5, -6.2]],
     ],
@@ -103,7 +128,9 @@ export const SCENES = {
     behind: [
       [['grave', -5, -5.6], ['tower', 0, -6], ['grave', 5, -5.6]],
       [['purpleHouse', -4.5, -6], ['sign', -1, -5.4], ['tower', 3.5, -6]],
-      [['grave', -4.5, -5.6], ['grave', -3, -5.6], ['tower', 0, -6], ['grave', 3, -5.6], ['grave', 4.5, -5.6]],
+      [['grave', -6, -5.6], ['grave', -3.5, -5.6], ['purpleHouse', 4, -6]],
+      [['tower', -4, -6], ['grave', 3, -5.6], ['grave', 5.5, -5.6]],
+      [['grave', -5, -5.6], ['grave', -3, -5.6], ['tower', 0.5, -6], ['grave', 4, -5.6], ['grave', 6, -5.6]],
     ],
   },
   // Cinnabar: lava runs between the rocks, crossed on cooled stone
@@ -117,7 +144,8 @@ export const SCENES = {
     behind: [
       [['gym', -4, -6.2], ['sign', -0.5, -5.4], ['crystal', 4, -5.6]],
       [['cavemouth', 0, -5.8], ['crystal', -4, -5.6], ['crystal', 4, -5.6]],
-      [['statue', -3, -5.8], ['cavemouth', 0, -5.8], ['statue', 3, -5.8]],
+      [['crystal', -5, -5.6], ['cavemouth', 4.5, -5.8]],
+      [['statue', -3.5, -5.8], ['cavemouth', 0, -5.8], ['statue', 3.5, -5.8]],
     ],
   },
   // Victory Road: terraces cut into the mountain, boulders, statues before the League
@@ -131,7 +159,8 @@ export const SCENES = {
     behind: [
       [['statue', -5, -5.8], ['cavemouth', -1, -5.8], ['sign', 1.5, -5.4]],
       [['statue', -2, -5.8], ['statue', 2, -5.8]],
-      [['statue', -5, -5.8], ['gym', 0, -6.2], ['statue', 5, -5.8]],
+      [['cavemouth', 4, -5.8], ['statue', -4, -5.8]],
+      [['statue', -5.5, -5.8], ['gym', 0, -6.2], ['statue', 5.5, -5.8]],
     ],
   },
   // Route 29: out of New Bark Town, fences, flowers and little ledges
@@ -143,8 +172,10 @@ export const SCENES = {
       ['grass', 'ledge', 'flowers', 'grass'],
     ],
     behind: [
-      [['vWide', -5, -6], ['vFence', -1.5, -5.6], ['vMailbox', 1, -5.6], ['vPlanter', 2.4, -5.6], ['vCottage', 5, -6]],
-      [['vGable', -4.5, -6], ['vSign', -1, -5.4], ['vFence', 2, -5.6], ['vPlanter', -2.4, -5.6], ['vChimney', 5.5, -6]],
+      [['vWide', -5, -6], ['vMailbox', -1, -5.6], ['vCottage', 5, -6]],
+      [['vGable', -4.5, -6], ['vSign', 0, -5.4], ['vChimney', 5.5, -6]],
+      [['vCottage', -5, -6], ['vPlanter', 0, -5.6], ['vGable', 4.5, -6]],
+      [['vChimney', 4.5, -6], ['vFence', -1, -5.6], ['vSign', -5, -5.4]],
       [['vHall', 0, -6.2], ['vFence', -5, -5.6], ['vFence', 5, -5.6], ['vSign', -3, -5.4], ['vPlanter', 3, -5.6]],
     ],
   },
@@ -159,6 +190,7 @@ export const SCENES = {
     behind: [
       [['crystal', -2, -5.6], ['cavemouth', 1, -5.8]],
       [['cavemouth', -4.5, -5.8], ['crystal', 2, -5.6]],
+      [['statue', -3.5, -5.8], ['cavemouth', 3, -5.8]],
       [['crystal', -5, -5.6], ['statue', 0, -5.8], ['crystal', 5, -5.6]],
     ],
   },
@@ -174,7 +206,8 @@ export const SCENES = {
     behind: [
       [['sign', 1, -5.4], ['bush', -2, -5.5]],
       [['bush', -3, -5.5], ['bush', 3, -5.5], ['sign', 0, -5.4]],
-      [['shrine', 0, -5.9], ['lamp', -2.5, -5.6], ['lamp', 2.5, -5.6]],
+      [['bush', -5, -5.5], ['lamp', 0, -5.6], ['bush', 5, -5.5]],
+      [['shrine', 0, -5.9], ['lamp', -3, -5.6], ['lamp', 3, -5.6]],
     ],
   },
   // Burned Tower: a charred floor, broken beams, the hole where the beasts slept
@@ -188,7 +221,8 @@ export const SCENES = {
     behind: [
       [['pillar', -5, -5.6], ['pillar', -2, -5.6], ['pillar', 2, -5.6], ['pillar', 5, -5.6]],
       [['tower', 0, -6], ['pillar', -4.5, -5.6], ['pillar', 4.5, -5.6]],
-      [['pillar', -4, -5.6], ['tower', 0, -6], ['pillar', 4, -5.6]],
+      [['pillar', -5.5, -5.6], ['pillar', 5.5, -5.6]],
+      [['pillar', -4.5, -5.6], ['tower', 0, -6], ['pillar', 4.5, -5.6]],
     ],
   },
   // Olivine Harbor: the quay under the lighthouse
@@ -196,8 +230,8 @@ export const SCENES = {
     solid: 'portCrates', shapes: PORT_SHAPES,
     behind: [
       [['portCenter', -6, -6], ['portLong', 0.5, -6], ['lighthouse', 6.5, -5.8]],
-      [['lighthouse', -6.5, -5.8], ['portHouse', -2, -6], ['portShop', 5, -6]],
-      [['portHouse', -6, -6], ['lighthouse', 0, -5.8], ['portMart', 6, -6]],
+      [['lighthouse', -6, -5.8], ['portShop', 4.5, -6]],
+      [['portHouse', -5.5, -6], ['lighthouse', 0.5, -5.8], ['portMart', 6.5, -6]],
       [['portStall', -5.5, -5.8], ['lighthouse', 0, -5.8], ['portStall', 5.5, -5.8]],
     ],
     behindSplit: [
@@ -218,6 +252,7 @@ export const SCENES = {
     behind: [
       [['slateHouse', -5.5, -6.3], ['sign', 5, -5.4]],
       [['fanClub', 0, -6.6], ['posts', -4, -5.6], ['posts', 4, -5.6]],
+      [['posts', -5, -5.6], ['slateHouse', 4, -6.3]],
       [['posts', -6, -5.6], ['posts', 6, -5.6]],
     ],
   },
@@ -232,6 +267,7 @@ export const SCENES = {
     behind: [
       [['icicle', -4, -5.6], ['cavemouth', 0, -5.8], ['icicle', 4, -5.6]],
       [['icicle', -2.5, -5.6], ['icicle', 2.5, -5.6]],
+      [['cavemouth', -4, -5.8], ['icicle', 3, -5.6]],
       [['icicle', -5, -5.6], ['statue', 0, -5.8], ['icicle', 5, -5.6]],
     ],
   },
@@ -246,6 +282,7 @@ export const SCENES = {
     behind: [
       [['center', -5, -6.2], ['sign', -2, -5.4], ['cavemouth', 3, -5.8]],
       [['cavemouth', 0, -5.8], ['icicle', -3, -5.6], ['icicle', 3, -5.6]],
+      [['cavemouth', -4.5, -5.8], ['statue', 3.5, -5.8]],
       [['statue', -4, -5.8], ['statue', 4, -5.8]],
     ],
   },
@@ -350,8 +387,9 @@ function shelve(map, grid, put, bare) {
 
 // Fills a shape's four corners the way the zone wants them. Things stand in lines and blocks,
 // clear of the road; nothing is scattered.
-export function dress(map, variant = []) {
+export function dress(map, variant = [], seed = 0) {
   const { put = variant, bridge = false, floor = false } = variant;
+  const pattern = ROW_PATTERNS[seed % ROW_PATTERNS.length];
   const bare = floor ? 'b' : '.';
   const grid = map.map((row, j) => [...row].map((ch, i) => {
     if (ch === '.') return bare;
@@ -364,7 +402,7 @@ export function dress(map, variant = []) {
       case 'ice': return 'i';
       case 'water': return bridge || clear ? 'w' : bare;
       case 'trees': return clear && j === 1 ? 'T' : bare; // never in front: it would cover the road
-      case 'rows': return clear && i % 2 === 1 && (j === 1 || j === 8) ? 'S' : bare;
+      case 'rows': return clear && pattern(i, j) ? 'S' : bare;
       default: return bare;
     }
   }));
@@ -382,7 +420,27 @@ export function dress(map, variant = []) {
   // tall grass is a patch, at least two squares deep: leftovers one square deep are mown
   const lone = (i, j) => grid[j][i] === 'g' && grid[j - 1]?.[i] !== 'g' && grid[j + 1]?.[i] !== 'g';
   grid.forEach((row, j) => row.forEach((ch, i) => { if (lone(i, j)) row[i] = bare; }));
+  scatterRocks(grid, bare, seeded(seed * 131 + 7));
   return grid.map((row) => row.join(''));
+}
+
+// The breakable rocks and bushes a shape marks move to another open spot in the middle rows, a
+// different one each level and place, so the same pair is not always in the same corner.
+function scatterRocks(grid, bare, rand) {
+  const pairs = [];
+  grid.forEach((row, j) => row.forEach((ch, i) => {
+    if (ch === 'r' && row[i - 1] !== 'r') pairs.push([i, j, row[i + 1] === 'r' ? 2 : 1]);
+  }));
+  const free = (i, j, n) => j >= 2 && j <= 7 && i >= 1 && i + n <= COLS - 1
+    && Array.from({ length: n + 2 }, (_, k) => i - 1 + k).every((x) => [-1, 0, 1].every((d) => (grid[j + d]?.[x] ?? bare) === bare || (d !== 0 && grid[j + d]?.[x] !== 'r')))
+    && Array.from({ length: n }, (_, k) => grid[j][i + k] === bare).every(Boolean);
+  for (const [i0, j0, n] of pairs) {
+    for (let k = 0; k < n; k++) grid[j0][i0 + k] = bare;
+    const spots = [];
+    for (let j = 2; j <= 7; j++) for (let i = 1; i < COLS - 1; i++) if (free(i, j, n)) spots.push([i, j]);
+    const [i, j] = spots.length ? spots[Math.floor(rand() * spots.length)] : [i0, j0];
+    for (let k = 0; k < n; k++) grid[j][i + k] = 'r';
+  }
 }
 
 // Where the team comes in is always open ground, whatever the corner there holds.
@@ -490,7 +548,7 @@ export function sceneLayout(areaId, zone, step = 0) {
   const back = backs[exit ? (place + step) % (backs.length - 1) : backs.length - 1];
   const standing = back.map(([name, c]) => ({ name, x: mirror ? -c : c }));
   const fill = giveRoom(scene.corners?.[(place + step) % scene.corners.length], standing);
-  const picture = clearEntry(dress(map, fill), map, entry);
+  const picture = clearEntry(dress(map, fill, step * 5 + place * 3 + shift), map, entry);
   // boats are moored on the finished picture, as it is seen
   const fixed = (shape.fixed ?? []).map(([name, c, r]) => moor(picture, [name, mirror ? -c : c, r])).filter(Boolean)
     .map(([name, c, r]) => [name, mirror ? -c : c, r]);

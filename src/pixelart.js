@@ -130,20 +130,53 @@ const PICTURES = {
     for (const x of [56, 80]) { rect(ctx, '#d84838', x, 2, 11, 12); rect(ctx, '#202840', x, 2, 11, 3); }
   },
   tower(ctx) {
-    // three storeys of a pagoda, roofs curling at the ends
-    rect(ctx, '#6c6478', 12, 88, 56, 8);
-    [[62, 26, 56], [36, 22, 46], [14, 18, 36]].forEach(([y, h, w]) => {
-      rect(ctx, '#c8b8a0', 40 - w / 2, y + 8, w, h);
-      windows(ctx, '#3a2c50', [40 - w / 4 - 3, 40 + w / 4 - 3], y + 13, 6, 8);
-      wedge(ctx, '#6a4890', y, y + 9, w - 6, w + 18, 40);
-      rect(ctx, '#46285c', 40 - w / 2 - 9, y + 8, w + 18, 2);
-      rect(ctx, '#46285c', 40 - w / 2 - 11, y + 6, 3, 2);
-      rect(ctx, '#46285c', 40 + w / 2 + 8, y + 6, 3, 2);
-    });
-    // the finial of a pagoda: a pole through rings, with a jewel on top
+    // Pokemon Tower as a pagoda: a stone plinth, three storeys of timber and plaster with lantern-lit
+    // lattice windows, tiled roofs with upturned eaves and red lanterns, and a gold finial.
+    // Light comes from the top left: walls are lit on the left half, roofs on their top edge.
+    const C = 40;
+    rect(ctx, '#5e566c', 6, 90, 68, 6); rect(ctx, '#7a7288', 6, 90, 68, 1); rect(ctx, '#48425a', 6, 95, 68, 1);
+    rect(ctx, '#6c6478', 11, 86, 58, 4); rect(ctx, '#8c84a0', 11, 86, 58, 1);
+    for (let x = 14; x < 68; x += 9) rect(ctx, '#544c62', x, 91, 1, 4);
+    const storey = (top, h, w) => {
+      const x0 = Math.round(C - w / 2);
+      rect(ctx, '#dccbb0', x0, top, w, h);
+      rect(ctx, '#bba88c', C + 1, top, Math.round(w / 2) - 1, h); // the shaded half
+      for (const px of [x0, Math.round(x0 + w / 3), Math.round(x0 + (2 * w) / 3) - 1, x0 + w - 2]) rect(ctx, '#5a3a2a', px, top, 2, h);
+      rect(ctx, '#5a3a2a', x0, top + h - 3, w, 3);
+      rect(ctx, '#7c543a', x0, top + h - 3, w, 1);
+      const wh = h - 9;
+      for (const wx of [Math.round(C - w / 4) - 4, Math.round(C + w / 4) - 4]) {
+        rect(ctx, '#2a1e3a', wx - 1, top + 3, 10, wh + 2);
+        rect(ctx, '#ffd88a', wx, top + 4, 8, wh);
+        rect(ctx, '#ffae58', wx, top + 4 + Math.ceil(wh / 2), 8, Math.floor(wh / 2));
+        for (let lx = wx + 2; lx < wx + 8; lx += 3) rect(ctx, '#6a4430', lx, top + 4, 1, wh);
+        rect(ctx, '#6a4430', wx, top + 4 + Math.floor(wh / 2) - 1, 8, 1);
+      }
+    };
+    const roof = (y, w) => {
+      const half = Math.round(w / 2) + 6;
+      for (let i = 0; i < 7; i++) rect(ctx, i % 2 ? '#5a3a86' : '#68489a', C - half + 6 - i, y + i, 2 * (half - 6 + i), 1);
+      for (let x = C - half + 3; x < C + half - 3; x += 3) rect(ctx, '#4a2c70', x, y + 1, 1, 5);
+      rect(ctx, '#9a7ac8', C - half - 1, y + 6, 2 * half + 2, 1); // the eave's lit lip
+      rect(ctx, '#2e1a48', C - half + 1, y + 7, 2 * half - 2, 2); // its dark underside
+      rect(ctx, '#9a7ac8', C - half - 4, y + 4, 3, 2); rect(ctx, '#9a7ac8', C + half + 1, y + 4, 3, 2); // curled ends
+      rect(ctx, '#d84848', C - half + 3, y + 9, 2, 3); rect(ctx, '#d84848', C + half - 5, y + 9, 2, 3); // lanterns
+      rect(ctx, '#ffd070', C - half + 3, y + 10, 2, 1); rect(ctx, '#ffd070', C + half - 5, y + 10, 2, 1);
+    };
+    storey(66, 20, 56);
+    storey(46, 15, 44);
+    storey(28, 13, 34);
+    // the top roof comes to a point
+    for (let i = 0; i < 12; i++) rect(ctx, i % 2 ? '#5a3a86' : '#68489a', C - 3 - i * 2, 14 + i, 6 + i * 4, 1);
+    for (let i = 2; i < 12; i += 3) rect(ctx, '#4a2c70', C - 3 - i * 2 + 1, 14 + i, 4 + i * 4 - 2, 1);
+    rect(ctx, '#9a7ac8', C - 27, 26, 54, 1); rect(ctx, '#2e1a48', C - 25, 27, 50, 2);
+    rect(ctx, '#9a7ac8', C - 30, 24, 3, 2); rect(ctx, '#9a7ac8', C + 27, 24, 3, 2);
+    roof(39, 36);
+    roof(59, 46);
+    // the finial: a pole through gold rings, a jewel on top
     rect(ctx, '#c8a030', 39, 3, 2, 12);
-    for (const [y, w] of [[11, 10], [8, 8], [5, 6]]) rect(ctx, '#e8c840', 40 - w / 2, y, w, 2);
-    rect(ctx, '#ffe878', 38, 1, 4, 3);
+    for (const [y, w] of [[11, 8], [8, 6], [5, 4]]) { rect(ctx, '#e8c840', 40 - w / 2, y, w, 2); rect(ctx, '#ffe890', 40 - w / 2, y, 1, 1); }
+    rect(ctx, '#ffe878', 38, 0, 4, 3);
   },
   shrine(ctx) {
     rect(ctx, '#7c7c70', 6, 42, 36, 5);

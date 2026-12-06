@@ -10,6 +10,8 @@
 //   cliff    colours of a ledge's face: [top edge, face, shade, crack]
 //   pools    'water' or 'lava' to put the layouts' pools inside the field
 //   trees    false to leave out the layouts' single trees
+//   waterTint a colour laid over its pools (caves: dark water)
+//   rim      small things in an uneven row along the sky line of an open field (horizon.js)
 
 import { sheetSquare as at, sheetBlock } from './tilesets.js';
 
@@ -46,7 +48,7 @@ export const THEMES = {
     wall: { rows: TREE }, sign: [[3]],
     breakables: [{ kind: 'rock', rows: BOULDER }, { kind: 'bush', rows: BUSH }],
     props: [{ rows: BUSH, count: 4, offset: 0 }],
-    sky: '#a8dcff', light: '#ffffff',
+    sky: '#a8dcff', light: '#ffffff', rim: [BUSH, BUSH, BUSH, BOULDER],
   },
   // Serene Village (see tilesets.js): a village style of its own, never mixed with FireRed's.
   // clean: its pictures are already cut out. tall: a drawn tuft, as the set has none.
@@ -61,7 +63,7 @@ export const THEMES = {
     wall: { rows: sheetBlock(9, 12, 2, 3) }, sign: [[at(8, 13)]],
     breakables: [{ kind: 'villageRock', rows: [[at(1, 15)]] }, { kind: 'villageBush', rows: [[at(7, 12)]] }],
     props: [{ rows: [[at(7, 12)]], count: 4, offset: 0 }, { rows: sheetBlock(0, 16, 2, 2), count: 3, offset: 5 }],
-    sky: '#a8dcff', light: '#ffffff',
+    sky: '#a8dcff', light: '#ffffff', rim: [[[at(7, 12)]], [[at(7, 12)]], [[at(1, 15)]]],
   },
   forest: {
     pools: 'water', waterSquare: 299,
@@ -76,10 +78,10 @@ export const THEMES = {
     pools: 'water', waterSquare: 299,
     ledgeHeight: 1.3, cliff: ['#b0a8d8', '#7a6fa8', '#564c80', '#3a3260'],
     set: 'cave', ground: [641], behind: [641], pebbles: [642], trees: false, trail: '#e8d2a448',
-    wall: { rows: CAVE_MOUND, gap: 1.5 },
+    wall: { rows: CAVE_MOUND, gap: 2.3 },
     breakables: [{ kind: 'rock', rows: [[642]] }, { kind: 'rock', rows: [[643]] }],
     props: [{ rows: [[642]], count: 6, offset: 0 }, { rows: [[643]], count: 5, offset: 3 }],
-    sky: '#140f1c', light: '#a9a4d8', power: 1.7, indoor: true,
+    sky: '#140f1c', light: '#a9a4d8', power: 1.7, indoor: true, waterTint: '#22306a80', // dark still pools
   },
   cape: {
     pools: 'water',
@@ -88,7 +90,7 @@ export const THEMES = {
     breakables: [{ kind: 'rock', rows: BOULDER }, { kind: 'bush', rows: BUSH }],
     wall: { rows: TREE, skip: 0.35 },
     props: [{ rows: BOULDER, count: 5, offset: 2 }, { rows: BUSH, count: 4, offset: 0 }],
-    sky: '#8fd4ff', light: '#f2fbff',
+    sky: '#8fd4ff', light: '#f2fbff', rim: [BUSH, BUSH, BOULDER],
   },
   harbor: {
     // A stone port, after Emerald's Slateport. quay: the water lies this far below the paving, with
@@ -101,7 +103,7 @@ export const THEMES = {
     water: [[-30, 5.33, 30, 30], [9.6, -4.27, 30, 30]],
     breakables: [{ kind: 'portJar', rows: [[524]] }, { kind: 'portCrate', rows: [[831]] }],
     wall: { rows: [[14, 15], [198, 199], [22, 23]], gap: 1.1 }, // a whole Slateport tree: crown, middle, trunk
-    sky: '#79b8f0', light: '#f2f6ff',
+    sky: '#79b8f0', light: '#f2f6ff', rim: [[[524]], [[831]], [[524]]],
   },
   tower: {
     pools: 'water', waterSquare: 299,
@@ -110,35 +112,35 @@ export const THEMES = {
     wall: { rows: TREE, skip: 0.12 }, sign: [[3]], tall: 13,
     breakables: [{ kind: 'post', rows: [[236]] }, { kind: 'bush', rows: BUSH }],
     props: [{ rows: [[236]], count: 9, offset: 0 }, { rows: [[247]], count: 6, offset: 4 }],
-    sky: '#3a2a5c', light: '#a990e0', power: 1.8, indoor: true,
+    sky: '#3a2a5c', light: '#a990e0', power: 1.8, indoor: true, rim: [BUSH],
   },
   volcano: {
     ledgeHeight: 1.3, cliff: ['#ffb070', '#8a4a30', '#5e2a1a', '#3a1810'], pools: 'lava',
     set: 'mt_ember', ground: [641], behind: [641], pebbles: [642], trees: false, trail: '#1c080470',
     breakables: [{ kind: 'rock', rows: [[642]] }, { kind: 'rock', rows: [[643]] }],
     water: [[-30, -30, 30, -6.6], [-30, 7.4, 30, 30], [-30, -30, -12, 30], [12, -30, 30, 30], [-8.4, -6.6, -5, -5.4], [4.6, -6.6, 8.2, -5.4]], waterSquare: 299,
-    wall: { rows: CAVE_MOUND, gap: 1.5, skip: 0.15 },
+    wall: { rows: CAVE_MOUND, gap: 2.3, skip: 0.15 },
     props: [{ rows: [[642]], count: 6, offset: 1 }, { rows: [[643]], count: 5, offset: 4 }],
-    sky: '#3a0d08', light: '#ff9a72', power: 1.75, indoor: true,
+    sky: '#3a0d08', light: '#ff9a72', power: 1.75, indoor: true, rim: [[[642]], [[643]], [[642]]],
   },
   // the cave under a cold blue light
   ice: {
     pools: 'water', waterSquare: 299,
     ledgeHeight: 1.3, cliff: ['#f0fcff', '#a8d8f0', '#74acd0', '#4a7ea8'],
     set: 'cave', ground: [641], behind: [641], pebbles: [642], trees: false, trail: '#ffffff58',
-    wall: { rows: CAVE_MOUND, gap: 1.5 },
+    wall: { rows: CAVE_MOUND, gap: 2.3 },
     breakables: [{ kind: 'rock', rows: [[642]] }, { kind: 'rock', rows: [[643]] }],
     props: [{ rows: [[642]], count: 6, offset: 2 }, { rows: [[643]], count: 5, offset: 5 }],
-    sky: '#16304a', light: '#c8f0ff', power: 2.4, indoor: true,
+    sky: '#16304a', light: '#c8f0ff', power: 2.4, indoor: true, waterTint: '#16385a90',
   },
   plateau: {
     pools: 'water', waterSquare: 299,
     ledgeHeight: 1.3, cliff: ['#ffe0a0', '#c8884a', '#985a2a', '#6a3a18'],
     ground: [220], behind: [220], path: [[217, 217, 217], [217, 217, 217], [217, 217, 217]],
-    wall: { rows: MOUND, gap: 1.9 }, trees: false,
+    wall: { rows: MOUND, gap: 2.5 }, trees: false,
     breakables: [{ kind: 'rock', rows: BOULDER }],
     props: [{ rows: BOULDER, count: 7, offset: 0 }, { rows: TREE, count: 3, offset: 6 }],
-    sky: '#ffcf7a', light: '#ffe8c0',
+    sky: '#ffcf7a', light: '#ffe8c0', rim: [BOULDER, BOULDER, BUSH],
   },
 };
 

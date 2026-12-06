@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createArena } from './arena.js';
+import { createHorizon } from './horizon.js';
 import { loadPokemon } from './sprites.js';
 import { createEffects } from './effects.js';
 import { createGame } from './game.js';
@@ -19,7 +20,7 @@ import { PROLOGUE, SCENES } from './content/story.js';
 import { createFocus } from './focus.js';
 import { createSupplies } from './supplies.js';
 import { createTutorial, PRACTICE } from './tutorial.js';
-import { UNITS, AREAS, LEVELS, enemyDef, enemyEntry, validate } from './content/index.js';
+import { UNITS, AREAS, LEVELS, DIFFICULTIES, enemyDef, enemyEntry, foeForms, validate } from './content/index.js';
 import { DWELLERS } from './content/habitats.js';
 
 const el = (id) => document.getElementById(id);
@@ -40,6 +41,7 @@ async function start() {
   const problems = validate(UNITS, LEVELS);
   if (problems.length) throw new Error(problems.join('. '));
   const arena = createArena(canvas);
+  const horizon = createHorizon(document.getElementById('horizon'));
   await loadingScreen.track('Loading the maps…', [loadTiles(), loadObjects()]);
   arena.setLook('route');
   const [library, effects] = await loadingScreen.track('Loading Pokémon and moves…', [loadPokemon(), createEffects(arena.scene)]);
@@ -161,7 +163,8 @@ async function start() {
   async function startLevel(level, difficulty = 'easy') {
     if (loading) return;
     const team = profile.data.team.map((family) => profile.battleStats(family));
-    const enemies = level.zones.flatMap((zone) => zone.enemies.map((e) => enemyDef(enemyEntry(e).unit).dex))
+    const hardness = DIFFICULTIES.find((d) => d.id === difficulty) ?? DIFFICULTIES[0];
+    const enemies = level.zones.flatMap((zone) => zone.enemies.flatMap((e) => foeForms(e, level, hardness).map((id) => enemyDef(id).dex)))
       .concat((DWELLERS[level.areaId] ?? []).map((id) => enemyDef(id).dex)); // those who may be in its pools
     await fetchPokemon(`Off to ${level.name}…`, [...team.map((stats) => stats.dex), ...enemies]);
     run = { difficulty, egg: null, drop: null, team: [...profile.data.team], zones: 0, coins: 0, loot: 0, bonus: 0, xp: 0, firstClear: false, levelUps: new Map() };
@@ -271,6 +274,40 @@ async function start() {
     leave();
     startLevel(level, difficulty);
   });
+
+  // The sky over an open field: drawn behind the field's canvas, up to where its ground stops.
+  let skyArea = '';
+  function paintSky(now) {
+    const sky = arena.horizon();
+    const area = sky ? `${sky.areaId}:${sky.late}` : '';
+    if (area !== skyArea) { skyArea = area; horizon.set(sky?.areaId ?? null, sky?.late); }
+    if (!sky) return;
+    // once per field, the colour of its ground just short of the line, read off the frame just drawn
+    if (horizon.wantsGround()) horizon.setGround(groundColour(sky.line + 12));
+    horizon.draw(now / 1000, sky.line, sky.pixel, arena.darkness());
+  }
+  // The usual colour of one row of the picture (the middle of its sorted brightness, so
+  // buildings, Pokemon and bushes on that row do not count).
+  const row = { data: null };
+  function groundColour(cssY) {
+    const gl = arena.renderer.getContext();
+    const width = gl.drawingBufferWidth;
+    const y = Math.round(gl.drawingBufferHeight - cssY * (gl.drawingBufferHeight / window.innerHeight));
+    if (y < 0 || y >= gl.drawingBufferHeight) return null;
+    if (!row.data || row.data.length !== width * 4) row.data = new Uint8Array(width * 4);
+    gl.readPixels(0, y, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row.data);
+    const pixels = [];
+    for (let x = 0; x < width; x += 3) {
+      const i = x * 4;
+      if (row.data[i + 3] < 250) continue;
+      pixels.push([row.data[i], row.data[i + 1], row.data[i + 2]]);
+    }
+    if (!pixels.length) return null;
+    pixels.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+    const middle = pixels.slice(Math.floor(pixels.length * 0.3), Math.ceil(pixels.length * 0.7));
+    const mean = [0, 1, 2].map((k) => Math.round(middle.reduce((sum, p) => sum + p[k], 0) / middle.length));
+    return `#${mean.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  }
 
   // ---- layout: keep the room clear of the HUD ----------------------------
   function layout() {
@@ -508,12 +545,14 @@ async function start() {
     last = now;
     if (!frozen) tick(dt);
     arena.renderer.render(arena.scene, arena.camera);
+    paintSky(now);
   });
 
   // Handle for testing from the browser console while developing.
   if (import.meta.env.DEV) {
     window.__game = {
       game,
+      arena,
       profile,
       menu,
       startLevel,
@@ -522,6 +561,7 @@ async function start() {
       step(seconds) {
         for (let t = 0; t < seconds; t += 1 / 60) tick(1 / 60);
         arena.renderer.render(arena.scene, arena.camera);
+        paintSky(performance.now());
       },
     };
   }

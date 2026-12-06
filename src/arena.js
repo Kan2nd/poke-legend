@@ -16,6 +16,8 @@ import { DECOR } from './content/decor.js';
 import { drawPicture } from './pixelart.js';
 import { paintPath } from './paths.js';
 import { shoreArt } from './shore.js';
+import { backdropMeshes, BACKDROP_OF, driftOffset } from './backdrop.js';
+import { hasHorizon, HAZE } from './horizon.js';
 
 export { BOUNDS };
 
@@ -24,6 +26,17 @@ const TILE = 16 * PIXEL; // one map square in world units, the same pixel size a
 const PLAIN_ROAD = { entry: 'W', exit: 'E', openings: openingsOf(Array.from({ length: 10 }, (_, j) => (j === 4 || j === 5 ? '================' : '................'))) };
 const COLUMNS = 50;
 const ROWS = 46;
+const REACH = 46; // how far sideways the walls of trees run, in world units
+// Where the walls start beside and in front of the field: a little ground is left between them and
+// the field, so it does not feel hemmed in.
+const WALL_X = 11.6;
+const WALL_FRONT = 11.2;
+const FAR = 20; // and how far back; the painted backdrop stands just behind
+// On an open field (one with a sky, horizon.js) the ground stops here, just behind the buildings at
+// the back, and the sky canvas shows above that line.
+export const HORIZON_Z = -7.0;
+const SKY_ROOM = -15.5; // the camera keeps the ground up to here in view on an open field
+const SKY_OVER = 3.2; // and this much sky over the tops of the things behind the field
 // Upright pictures lean back by the camera's angle so they face it squarely.
 export const LEAN = -Math.atan2(0.76, 0.65);
 export const depthOrder = (z) => 1000 + Math.round(z * 100);
@@ -124,7 +137,7 @@ function cliffCanvas(width, height, [lip, face, shade, crack], random) {
   return canvas;
 }
 
-function buildScenery(theme, layout, seed) {
+function buildScenery(theme, layout, seed, look, horizon = null) {
   const random = seeded(seed);
   const group = new THREE.Group();
   const set = theme.set ?? 'general';
@@ -157,22 +170,35 @@ function buildScenery(theme, layout, seed) {
     const stepX = wall.rows[0].length * TILE;
     const stepZ = wall.gap ?? TILE * 1.7;
     const plant = (x, z) => {
+      if (horizon !== null && z < horizon + 0.15) return; // nothing past the sky line
       if (inSea(x, z)) return; // no trees on a building's plot either
       if (!layout.drawn && theme.path && Math.abs(z - pathZ(layout.path, x)) < 2.4) return; // keep the way open (a drawn field's roads are kept by terrain.border)
       if (random() < (wall.skip ?? 0)) return;
       const at = x + (random() - 0.5) * 0.15;
       if (terrain.border(at, z, wall.rows)) walls.push({ x: at, z });
     };
-    for (let row = 0; row < 11; row++) {
-      for (let x = -24; x <= 24; x += stepX) plant(x + (row % 2) * stepX / 2, -7.2 - row * stepZ);
+    // The wall runs well past the picture's edge on every side, so a wide or tall window never
+    // shows where it ends; the painted backdrop (backdrop.js) stands behind the last row.
+    const rowsBack = Math.ceil((FAR - 7.2) / stepZ);
+    for (let row = 0; row < rowsBack; row++) {
+      for (let x = -REACH; x <= REACH; x += stepX) plant(x + (row % 2) * stepX / 2, -7.2 - row * stepZ);
     }
-    for (let column = 0; column < 7; column++) {
-      for (let z = -5.5; z <= 14; z += stepZ) {
-        plant(-10.8 - column * stepX, z);
-        plant(10.8 + column * stepX, z);
+    // an open field: one row of trees stands on the sky line beside the field, against the sky
+    // down the sides, each step along shifted by half so the trees do not pile in columns
+    const columns = Math.ceil((REACH - WALL_X) / stepX);
+    for (let column = 0; column < columns; column++) {
+      let step = 0;
+      for (let z = -5.5; z <= 22; z += stepZ, step++) {
+        const shift = (step % 2) * stepX / 2;
+        plant(-WALL_X - column * stepX - shift, z);
+        plant(WALL_X + column * stepX + shift, z);
       }
     }
-    for (let x = -9; x <= 9; x += stepX) plant(x, 10.5);
+    // in front of the field: between the two side walls, row after row
+    let front = 0;
+    for (let z = WALL_FRONT; z <= 22; z += stepZ, front++) {
+      for (let x = -9; x <= 9; x += stepX) plant(x + (front % 2) * stepX / 2, z);
+    }
   }
   // Scattered objects, kept off the middle of the field; one with no room is left out.
   const props = [];
@@ -259,6 +285,7 @@ function buildScenery(theme, layout, seed) {
   const shores = theme.quay || !water.length ? null : shoreArt({
     ctx, water, wet, random,
     kind: theme.pools === 'lava' ? 'lava' : 'water',
+    tint: theme.waterTint ?? null,
     under: () => square(theme.ground[0], set),
     // clusters of rock stand in the open sea, well away from the field
     rocky: (c, r) => theme.pools !== 'lava' && inWater(worldX(c), worldZ(r)) && (Math.abs(worldX(c)) > BOUNDS.maxX + 0.5 || Math.abs(worldZ(r)) > 6),
@@ -289,10 +316,45 @@ function buildScenery(theme, layout, seed) {
 
   const groundMap = mapTexture(canvas);
   const groundMaterial = new THREE.MeshStandardMaterial({ map: groundMap, roughness: 1 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(COLUMNS * TILE, ROWS * TILE), groundMaterial);
-  ground.rotation.x = -Math.PI / 2;
+  const back = horizon ?? -(ROWS * TILE) / 2;
+  const groundGeometry = new THREE.PlaneGeometry(COLUMNS * TILE, (ROWS * TILE) / 2 - back);
+  groundGeometry.rotateX(-Math.PI / 2);
+  groundGeometry.translate(0, 0, (back + (ROWS * TILE) / 2) / 2);
+  { // the painted picture keeps its place on what is left of the ground
+    const uv = groundGeometry.attributes.uv;
+    const pos = groundGeometry.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / (COLUMNS * TILE) + 0.5, 0.5 - pos.getZ(i) / (ROWS * TILE));
+  }
+  const ground = new THREE.Mesh(groundGeometry, groundMaterial);
   group.add(ground);
   disposable.push(ground.geometry, groundMaterial, groundMap);
+
+  // Past the painted ground the same square carries on, so nothing beyond it is ever bare.
+  const skirtSquare = theme.water && !theme.quay && theme.waterSquare !== undefined ? theme.waterSquare : theme.ground[0];
+  const skirtMap = mapTexture(square(skirtSquare, set));
+  skirtMap.wrapS = skirtMap.wrapT = THREE.RepeatWrapping;
+  skirtMap.repeat.set(320 / TILE, 320 / TILE);
+  const skirtMaterial = new THREE.MeshStandardMaterial({ map: skirtMap, roughness: 1, color: '#c8c8c8' });
+  const skirtBack = horizon ?? -160;
+  const skirtGeometry = new THREE.PlaneGeometry(320, 160 - skirtBack);
+  skirtGeometry.rotateX(-Math.PI / 2);
+  // (under a port's quays, whose water lies lower than the paving, it goes below that water)
+  skirtGeometry.translate(0, -0.02 - (theme.quay ? theme.quay.depth + 0.1 : 0), (skirtBack + 160) / 2);
+  const skirt = new THREE.Mesh(skirtGeometry, skirtMaterial);
+  group.add(skirt);
+  disposable.push(skirt.geometry, skirtMaterial, skirtMap);
+
+  // The sky and the far ridge, standing behind the last row of the wall, with clouds that drift.
+  // (An open field has the sky canvas instead.)
+  const backdrop = horizon === null ? backdropMeshes(BACKDROP_OF[look] ?? 'hills', seed, PIXEL) : { meshes: [], maps: [], materials: [], geometry: null, clouds: null };
+  if (backdrop.geometry) {
+    const farGroup = new THREE.Group();
+    farGroup.position.set(0, 0, -FAR - 1.4);
+    farGroup.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), LEAN));
+    backdrop.meshes.forEach((mesh) => farGroup.add(mesh));
+    group.add(farGroup);
+    disposable.push(backdrop.geometry, ...backdrop.maps, ...backdrop.materials);
+  }
 
   // A flat piece of ground at some height, cut from the same painted picture.
   const fullWidth = COLUMNS * TILE;
@@ -313,11 +375,12 @@ function buildScenery(theme, layout, seed) {
   disposable.push(topMaterial);
   for (const t of terrain.terraces) {
     const width = t.x1 - t.x0;
-    const depth = t.z1 - t.z0;
+    const z0 = horizon === null ? t.z0 : Math.max(t.z0, horizon); // a ledge too stops at the sky line
+    const depth = t.z1 - z0;
     const geometry = new THREE.PlaneGeometry(width, depth);
     geometry.rotateX(-Math.PI / 2);
-    geometry.translate((t.x0 + t.x1) / 2, t.h, (t.z0 + t.z1) / 2);
-    const top = new THREE.Mesh(groundPiece(t.x0, t.x1, t.z0, t.z1, geometry), topMaterial);
+    geometry.translate((t.x0 + t.x1) / 2, t.h, (z0 + t.z1) / 2);
+    const top = new THREE.Mesh(groundPiece(t.x0, t.x1, z0, t.z1, geometry), topMaterial);
     top.renderOrder = 1;
     group.add(top);
     disposable.push(geometry);
@@ -478,8 +541,7 @@ function buildScenery(theme, layout, seed) {
       belowMap.needsUpdate = true;
     };
     const belowMaterial = new THREE.MeshStandardMaterial({ map: belowMap, roughness: 1, alphaTest: 0.5 });
-    const sea = new THREE.Mesh(ground.geometry, belowMaterial);
-    sea.rotation.x = -Math.PI / 2;
+    const sea = new THREE.Mesh(ground.geometry, belowMaterial); // (the ground's shape is already laid flat)
     sea.position.y = -depth;
     group.add(sea);
     disposable.push(belowMap, belowMaterial);
@@ -549,6 +611,33 @@ function buildScenery(theme, layout, seed) {
   const standing = (rows, x, z, { flip = false } = {}) => place(JSON.stringify(rows), art(rows), x, z, flip);
 
   for (const w of walls) standing(wall.rows, w.x, w.z);
+  // An open field's far edge: clumps of bushes or rocks along the sky line, in two loose rows, so
+  // the ground never ends in a ruler-straight cut against the sky. They leave room for what stands
+  // behind the field (it stands there itself) and for a road going out at the top.
+  if (horizon !== null && theme.rim) {
+    const taken = terrain.behind.map((b) => ({ x: b.x, half: (thing(b.name).width * PIXEL) / 2 + 0.3 }));
+    const clear = (x, z) => !taken.some((t) => Math.abs(t.x - x) < t.half)
+      && !roads.some((road) => inArea(x, z, { x0: road.x0 - 0.7, x1: road.x1 + 0.7, z0: road.z0 - 1, z1: road.z1 + 1 }))
+      && !inSea(x, z) && terrain.heightAt(x - 0.45, z) === terrain.heightAt(x + 0.45, z);
+    for (let x = -REACH; x <= REACH;) {
+      const clump = 2 + Math.floor(random() * 4);
+      for (let i = 0; i < clump && x <= REACH; i++, x += TILE * (0.55 + random() * 0.25)) {
+        const rows = theme.rim[Math.floor(random() * theme.rim.length)];
+        const z = horizon + 0.18 + random() * 0.12;
+        // a ledge that runs to the back ends in a full row of the wall's trees (or rocks), never a bare edge
+        if (wall && terrain.heightAt(x, z) > 0.05) {
+          const step = wall.rows[0].length * TILE;
+          for (; x <= REACH && terrain.heightAt(x, z) > 0.05; x += step * 0.85) {
+            if (clear(x, horizon + 0.25)) standing(wall.rows, x, horizon + 0.25, { flip: random() > 0.5 });
+          }
+          continue;
+        }
+        if (clear(x, z)) standing(rows, x, z, { flip: random() > 0.5 });
+        if (random() < 0.35 && clear(x + TILE * 0.3, z + 0.45)) standing(rows, x + TILE * 0.3, z + 0.45 + random() * 0.15, { flip: random() > 0.5 });
+      }
+      x += TILE * (0.3 + random() * 1.4);
+    }
+  }
   for (const p of props) standing(p.rows, p.x, p.z, { flip: p.flip });
   if (terrain.sign) standing(theme.sign, ...terrain.sign);
   for (const tree of terrain.trees) standing(wall.rows, tree.x, tree.z + 0.2);
@@ -751,6 +840,7 @@ function buildScenery(theme, layout, seed) {
       grassUniforms.uTime.value = seconds;
       if (shores?.roll(seconds)) groundMap.needsUpdate = true;
       harbourFlow?.(seconds);
+      if (backdrop.clouds) backdrop.clouds.offset.x = driftOffset(seconds);
       // burning tufts flare, wither down and are gone
       for (let i = burning.length - 1; i >= 0; i--) {
         const fire = burning[i];
@@ -783,8 +873,23 @@ function buildScenery(theme, layout, seed) {
   return group;
 }
 
+// Whether the back of a field is level all the way across: no ledges, or one ledge from edge to edge.
+function evenBack(layout) {
+  const tops = layout.terraces ?? [];
+  if (!tops.length) return true;
+  const edge = 8 * TILE;
+  const spans = tops.map((t) => [Math.max(-edge, t.x0), Math.min(edge, t.x1)]).sort((a, b) => a[0] - b[0]);
+  let reach = -edge;
+  for (const [a, b] of spans) {
+    if (a > reach + 0.3) return false;
+    reach = Math.max(reach, b);
+  }
+  return reach >= edge - 0.3;
+}
+
 export function createArena(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
+  renderer.setClearColor(0x000000, 0); // an open field's sky is the canvas behind (horizon.js)
   // Pixel art needs no smoothing; a lower resolution on small or busy screens keeps it fast.
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(pixelRatio());
@@ -803,6 +908,8 @@ export function createArena(canvas) {
 
   let scenery = null;
   let current = '';
+  let open = null; // the big zone whose sky shows behind this field, or null for a closed one
+  let evening = false;
   let boxes = false; // draw every thing's box (dev mode)
   let outline = null;
   // The light of the field now, so it can be dimmed and brought back.
@@ -812,8 +919,8 @@ export function createArena(canvas) {
     const left = 1 - 0.85 * lit.dim;
     hemisphere.intensity = lit.power * left;
     sun.intensity = left;
-    scene.background.copy(lit.sky).lerp(night, lit.dim);
-    scene.fog.color.copy(scene.background);
+    scene.fog.color.copy(lit.sky).lerp(night, lit.dim);
+    scene.background = open ? null : scene.fog.color.clone();
   }
   // 0: normal light. 1: the field all but dark, while the Pokemon (which need no light) stay bright.
   function dim(amount) {
@@ -851,21 +958,43 @@ export function createArena(canvas) {
     const layout = sceneLayout(areaId, variant, extra)
       ?? practiceLayout(LEVELS.find((level) => level.look === name)?.areaId)
       ?? LAYOUTS[variant % LAYOUTS.length];
-    scenery = buildScenery(theme, layout, 101 + index * 31 + variant * 7 + extra * 131);
+    // A place opens onto the sky only if its back is all at one height: a ledge across part of the
+    // back would leave a notch where the low ground looks straight through into the distance.
+    open = hasHorizon(areaId) && evenBack(layout) ? areaId : null;
+    scenery = buildScenery(theme, layout, 101 + index * 31 + variant * 7 + extra * 131, name, open ? HORIZON_Z : null);
     scenery.userData.field.beyond = beyond;
     scene.add(scenery);
     skyline = scenery.userData.skyline;
+    // an open field leaves room above its back row for the sky (and a little more air round the field)
+    // (the room is over the tallest thing at the back as well as over the ground behind it)
+    if (open) skyline = [...skyline, ...skyline.map((p) => p.clone().setY(p.y + SKY_OVER)), new THREE.Vector3(-7, 0, SKY_ROOM), new THREE.Vector3(7, 0, SKY_ROOM)];
     resize();
     const light = { sky: theme.sky, tint: theme.light, power: theme.power ?? 2.1 };
     if (late && !theme.indoor) Object.assign(light, { sky: '#ffb487', tint: '#ffd2a8' });
     hemisphere.color.set(light.tint);
     hemisphere.groundColor.set(light.tint);
     sun.color.set(light.tint);
-    lit.sky.set(light.sky);
+    // an open field's far trees fade into the colour of its sky
+    lit.sky.set(open ? HAZE[open] : light.sky);
+    if (open && late) lit.sky.lerp(new THREE.Color('#ffb487'), 0.5);
+    evening = late;
     lit.power = light.power;
     shine();
     showBoxes(boxes);
     current = key;
+  }
+
+  // Where the sky canvas goes: the line where the ground stops (CSS pixels from the top), and how
+  // big its pixels are (half a sprite pixel there, so far things read as far). Null on a closed field.
+  const probe = new THREE.Vector3();
+  function horizon() {
+    if (!open) return null;
+    probe.set(0, 0, HORIZON_Z).project(camera);
+    const line = ((1 - probe.y) / 2) * window.innerHeight;
+    const left = probe.x;
+    probe.set(1, 0, HORIZON_Z).project(camera);
+    const perUnit = ((probe.x - left) / 2) * window.innerWidth;
+    return { areaId: open, late: evening, line, pixel: Math.max(2, Math.round(perUnit * PIXEL * 0.5)) };
   }
 
   // The part of the field that must never hide behind the HUD.
@@ -922,5 +1051,5 @@ export function createArena(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, resize, setInsets, setLook, dim, showBoxes, field: () => scenery?.userData.field };
+  return { renderer, scene, camera, resize, setInsets, setLook, dim, showBoxes, horizon, darkness: () => lit.dim, field: () => scenery?.userData.field };
 }
