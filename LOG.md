@@ -2,6 +2,13 @@
 
 Newest first. Add an entry after each change. How to run and play is in `README.md`.
 
+## 2026-12-06: committed and pushed
+
+**Asked for:** "finish the thing": commit with the screenshots and push to GitHub.
+
+**Done:** README has a Screenshots section (`docs/screenshots/`); everything from this day's rounds is in
+commit `064ce34` on `main`, pushed to https://github.com/Kan2nd/poke-legend.
+
 ## 2026-12-06: pixel lettering everywhere
 
 **Asked for:** yes to downloading a pixel font; then a demo of the final result.
